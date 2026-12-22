@@ -1,0 +1,1753 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>زيلكس — نظام إدارة المتاجر والجملة | ديمو</title>
+<meta name="description" content="ديمو نظام زيلكس لإدارة المتاجر والجملة: مبيعات، مشتريات، مخزون، عملاء وموردين، مناديب وشحن، مسوقين بالعمولة، بوابات.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* Zilks Commerce ERP demo — RTL light theme */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+
+:root{
+  --green:#0E7C4A; --green-d:#0A5E38; --green-l:#E7F4ED; --green-2:#12995C;
+  --ink:#12211A; --ink-2:#33473C; --muted:#6C7D74; --line:#E2E8E4; --line-2:#EEF2EF;
+  --bg:#F4F7F5; --card:#FFFFFF;
+  --warn:#B45309; --warn-l:#FDF3E3; --red:#B42318; --red-l:#FDECEA;
+  --blue:#1D4ED8; --blue-l:#E8EEFE; --gold:#B7860B; --gold-l:#FBF4DF;
+  --violet:#6D28D9; --violet-l:#F1EAFE;
+  --r:12px; --r-s:8px; --sh:0 1px 2px rgba(16,40,28,.06), 0 1px 3px rgba(16,40,28,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:13.5px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit}
+a{color:var(--green);text-decoration:none}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#CBD6CF;border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:1fr 244px;grid-template-rows:58px 1fr;min-height:100vh;
+     grid-template-areas:"head head" "main side";}
+.topbar{grid-area:head;display:flex;align-items:center;gap:14px;padding:0 18px;background:#fff;border-bottom:1px solid var(--line);
+        position:sticky;top:0;z-index:40}
+.brand{display:flex;align-items:center;gap:9px;min-width:210px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,var(--green-2),var(--green-d));
+      display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;box-shadow:0 2px 6px rgba(14,124,74,.28)}
+.brand b{font-size:16px;letter-spacing:.2px}
+.brand small{display:block;color:var(--muted);font-size:10.5px;line-height:1;margin-top:2px}
+.co-pill{display:flex;align-items:center;gap:8px;background:var(--green-l);border:1px solid #CFE7DA;color:var(--green-d);
+        padding:5px 11px;border-radius:20px;font-weight:600;font-size:12px}
+.search{flex:1;max-width:360px;position:relative}
+.search input{width:100%;height:34px;border:1px solid var(--line);background:#F7FAF8;border-radius:9px;padding:0 32px 0 12px;
+              font-family:inherit;font-size:12.5px;color:var(--ink)}
+.search input:focus{outline:none;border-color:#BBD8C9;background:#fff}
+.search span{position:absolute;right:10px;top:8px;color:var(--muted);font-size:13px}
+.top-actions{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+.icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;
+          cursor:pointer;color:var(--ink-2);font-size:15px;position:relative}
+.icon-btn:hover{background:#F6FAF8;border-color:#CFE0D7}
+.dot{position:absolute;top:5px;left:6px;width:7px;height:7px;border-radius:50%;background:var(--red);border:1.5px solid #fff}
+.user{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;border-radius:20px;border:1px solid var(--line);cursor:pointer}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:grid;place-items:center;font-weight:700;font-size:11.5px}
+.user small{display:block;color:var(--muted);font-size:10px;line-height:1.1}
+.user b{font-size:12px;font-weight:600}
+
+.side{grid-area:side;background:#fff;border-inline-start:1px solid var(--line);padding:10px 0 30px;position:sticky;top:58px;
+      height:calc(100vh - 58px);overflow:auto}
+.side .grp{font-size:10.5px;color:#8A9A91;font-weight:700;letter-spacing:.4px;padding:14px 18px 6px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;cursor:pointer;color:var(--ink-2);font-size:12.8px;
+          border-inline-start:3px solid transparent}
+.nav-item:hover{background:#F6FAF8;color:var(--ink)}
+.nav-item.active{background:var(--green-l);color:var(--green-d);font-weight:700;border-inline-start-color:var(--green)}
+.nav-item .ic{width:18px;text-align:center;font-size:13.5px;opacity:.9}
+.nav-item .cnt{margin-inline-start:auto;background:#F1F5F3;color:var(--muted);border-radius:10px;font-size:10.5px;padding:0 6px;font-weight:700}
+.nav-item.active .cnt{background:#fff;color:var(--green-d)}
+
+.main{grid-area:main;padding:16px 18px 40px;min-width:0}
+.page-head{display:flex;align-items:flex-end;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.crumb{font-size:11px;color:var(--muted)}
+.page-head h1{font-size:20px;margin:2px 0 0;font-weight:800;letter-spacing:-.2px}
+.page-head .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.page-actions{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- primitives ---------- */
+.btn{height:33px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+     font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:#F6FAF8;border-color:#CFE0D7}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 1px 2px rgba(14,124,74,.25)}
+.btn.pri:hover{background:var(--green-d)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--green-d)}
+.btn.ghost:hover{background:var(--green-l)}
+.btn.danger{color:var(--red);border-color:#F3C9C4;background:#fff}
+.btn.danger:hover{background:var(--red-l)}
+.btn.sm{height:27px;padding:0 9px;font-size:11.5px;border-radius:7px}
+.btn.wide{width:100%;justify-content:center;height:40px;font-size:13.5px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:14px}
+.card-h{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line-2)}
+.card-h h3{margin:0;font-size:13.5px;font-weight:700}
+.card-h .hint{color:var(--muted);font-size:11.5px}
+.card-h .sp{margin-inline-start:auto;display:flex;gap:6px;align-items:center}
+.card-b{padding:14px 15px}
+.card-b.tight{padding:0}
+
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g23{grid-template-columns:1.45fr 1fr}
+@media(max-width:1180px){.g4{grid-template-columns:repeat(2,1fr)}.g23,.g3{grid-template-columns:1fr}}
+
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi .lbl{font-size:11.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:22px;font-weight:800;letter-spacing:-.4px;margin-top:5px;font-variant-numeric:tabular-nums}
+.kpi .val small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.kpi .foot{font-size:11px;color:var(--muted);margin-top:3px}
+.kpi .up{color:var(--green-2);font-weight:700}
+.kpi .down{color:var(--red);font-weight:700}
+.kpi .ico{position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px}
+
+table{width:100%;border-collapse:collapse;font-size:12.3px}
+th{text-align:right;font-weight:700;color:var(--muted);font-size:11px;background:#F8FAF9;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+tbody tr:hover{background:#FAFCFB}
+tbody tr:last-child td{border-bottom:none}
+td.num,th.num{font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow:auto}
+.tfoot{display:flex;align-items:center;gap:10px;padding:10px 13px;border-top:1px solid var(--line-2);font-size:11.5px;color:var(--muted)}
+.tfoot .sp{margin-inline-start:auto;display:flex;gap:6px}
+
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:1px 8px;font-size:10.8px;font-weight:700;white-space:nowrap}
+.pill.g{background:var(--green-l);color:var(--green-d)}
+.pill.y{background:var(--warn-l);color:var(--warn)}
+.pill.r{background:var(--red-l);color:var(--red)}
+.pill.b{background:var(--blue-l);color:var(--blue)}
+.pill.v{background:var(--violet-l);color:var(--violet)}
+.pill.n{background:#F1F4F2;color:var(--muted)}
+.pill.d{background:var(--gold-l);color:var(--gold)}
+
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 12px;overflow:auto}
+.tab{padding:9px 12px;font-size:12.4px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--green-d);border-bottom-color:var(--green)}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:11px 13px;border-bottom:1px solid var(--line-2)}
+.inp,.sel{height:31px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 9px;font-family:inherit;font-size:12.2px;color:var(--ink)}
+.inp:focus,.sel:focus{outline:none;border-color:#BBD8C9;box-shadow:0 0 0 3px #EAF5EF}
+.inp::placeholder{color:#9AA8A1}
+label.f{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.field{margin-bottom:11px}
+.field .inp,.field .sel{width:100%;height:34px}
+
+.tree{list-style:none;margin:0;padding:0;font-size:12.5px}
+.tree li{padding:6px 0}
+.tree .node{display:flex;align-items:center;gap:7px;cursor:pointer;border-radius:7px;padding:4px 6px}
+.tree .node:hover{background:#F6FAF8}
+.tree .ch{margin-inline-start:18px;border-inline-start:1px dashed #DCE6E0;padding-inline-start:10px;margin-top:2px}
+.tree .tw{width:14px;color:var(--muted);font-size:10px}
+.tree .cnt{margin-inline-start:auto;font-size:10.5px;color:var(--muted)}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:11.5px;color:var(--ink-2);background:#fff;cursor:pointer}
+.chip.on{background:var(--green-l);border-color:#CFE7DA;color:var(--green-d);font-weight:700}
+
+.note{background:var(--green-l);border:1px solid #CFE7DA;color:var(--green-d);border-radius:9px;padding:9px 12px;font-size:12px}
+.note.y{background:var(--warn-l);border-color:#F3DFC0;color:var(--warn)}
+.note.b{background:var(--blue-l);border-color:#D3DEFA;color:var(--blue)}
+
+.stat-row{display:flex;gap:10px;flex-wrap:wrap}
+.mini{border:1px solid var(--line);border-radius:9px;padding:8px 11px;min-width:104px;background:#FBFDFC}
+.mini .l{font-size:10.5px;color:var(--muted);font-weight:600}
+.mini .v{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+
+.bar{height:7px;border-radius:6px;background:#EDF2EF;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--green-2)}
+.bar.y i{background:#E0A93A}.bar.r i{background:#DC6B5F}.bar.b i{background:#4F79E8}
+
+/* POS */
+.pos{display:grid;grid-template-columns:1fr 340px;gap:12px;align-items:start}
+@media(max-width:1100px){.pos{grid-template-columns:1fr}}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;padding:12px}
+.prod{border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;overflow:hidden;transition:.12s}
+.prod:hover{border-color:#BBD8C9;box-shadow:0 3px 10px rgba(16,40,28,.07);transform:translateY(-1px)}
+.prod .im{height:64px;display:grid;place-items:center;font-size:26px;background:linear-gradient(160deg,#F2F8F4,#E7F2EC)}
+.prod .nm{font-size:11.8px;font-weight:700;padding:6px 8px 0;line-height:1.35}
+.prod .pr{padding:1px 8px 8px;font-size:11.5px;color:var(--green-d);font-weight:800}
+.prod .pr small{color:var(--muted);font-weight:600;font-size:10px}
+.cart{border:1px solid var(--line);border-radius:var(--r);background:#fff;box-shadow:var(--sh);position:sticky;top:70px}
+.cart-h{padding:11px 13px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;gap:8px}
+.cart-b{max-height:300px;overflow:auto;padding:6px 0}
+.cart-line{display:flex;gap:8px;align-items:center;padding:7px 13px;font-size:12px;border-bottom:1px dashed var(--line-2)}
+.cart-line .nm{flex:1;min-width:0}
+.cart-line .qty{display:flex;align-items:center;gap:4px}
+.qbtn{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12px;line-height:1;color:var(--ink-2)}
+.cart-f{padding:11px 13px;border-top:1px solid var(--line-2);background:#FBFDFC;border-radius:0 0 var(--r) var(--r)}
+.sum{display:flex;justify-content:space-between;font-size:12px;padding:2px 0;color:var(--ink-2)}
+.sum.tot{font-size:16px;font-weight:800;color:var(--ink);padding-top:7px;margin-top:5px;border-top:1px solid var(--line)}
+.pay-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+.pay{border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 4px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ink-2)}
+.pay.on{background:var(--green);border-color:var(--green);color:#fff}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(12,26,19,.42);z-index:100;display:grid;place-items:center;padding:20px;overflow:auto}
+.modal{background:#fff;border-radius:14px;max-width:760px;width:100%;box-shadow:0 20px 50px rgba(9,24,16,.25);max-height:90vh;overflow:auto}
+.modal.wide{max-width:900px}
+.modal-h{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.modal-h h3{margin:0;font-size:14.5px;font-weight:800}
+.modal-h .x{margin-inline-start:auto;border:none;background:#F3F6F4;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--muted)}
+.modal-b{padding:16px}
+.modal-f{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-start;background:#FBFDFC;border-radius:0 0 14px 14px}
+
+.doc{font-size:12.3px}
+.doc .doc-h{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid var(--green);padding-bottom:10px;margin-bottom:12px}
+.doc .doc-h b{font-size:15px}
+.doc .meta{color:var(--muted);font-size:11.5px;line-height:1.9}
+.doc table{font-size:11.8px}
+.doc .tot-line{display:flex;justify-content:space-between;padding:3px 0;font-size:12px}
+.doc .tot-line.big{font-size:15px;font-weight:800;border-top:1px solid var(--line);margin-top:6px;padding-top:7px}
+
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 18px 12px 0;border-inline-start:2px solid var(--line);margin-inline-start:5px}
+.tl li:last-child{border-inline-start-color:transparent;padding-bottom:0}
+.tl li:before{content:'';position:absolute;right:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--green-2)}
+.tl li.muted:before{border-color:#C9D5CE}
+.tl .t{font-size:11px;color:var(--muted)}
+.tl .d{font-size:12.2px;font-weight:600}
+
+.wa{background:#E7F8EF;border:1px solid #C7EBD8;border-radius:11px;padding:10px 12px;font-size:12.3px;position:relative}
+.wa:after{content:'';position:absolute;left:14px;bottom:-6px;width:11px;height:11px;background:#E7F8EF;border-left:1px solid #C7EBD8;border-bottom:1px solid #C7EBD8;transform:rotate(-45deg)}
+
+.map{height:180px;border-radius:10px;background:
+  repeating-linear-gradient(0deg,#EAF1EC 0 1px,transparent 1px 26px),
+  repeating-linear-gradient(90deg,#EAF1EC 0 1px,transparent 1px 26px),
+  linear-gradient(140deg,#F6FAF7,#EDF5EF);
+  border:1px solid var(--line);position:relative;overflow:hidden}
+.map .pin{position:absolute;background:#fff;border:1px solid #CFE0D7;border-radius:8px;padding:3px 7px;font-size:10.5px;font-weight:700;box-shadow:0 2px 6px rgba(16,40,28,.1)}
+.map .pin.g{background:var(--green);color:#fff;border-color:var(--green)}
+
+.fp{width:46px;height:46px;border-radius:12px;background:var(--green-l);display:grid;place-items:center;font-size:20px;color:var(--green-d)}
+.portal{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.portal .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:800;font-size:13px}
+.phone{width:250px;margin:0 auto;border:9px solid #14231B;border-radius:26px;background:#fff;overflow:hidden;box-shadow:0 12px 30px rgba(9,24,16,.18)}
+.phone .ph-top{background:var(--green);color:#fff;padding:9px 12px;font-size:12px;font-weight:700;display:flex;justify-content:space-between}
+.phone .ph-b{padding:10px;font-size:11.6px;max-height:330px;overflow:auto}
+.hr-sep{height:1px;background:var(--line-2);margin:10px 0}
+.muted{color:var(--muted)}
+.tiny{font-size:11px}
+.b{font-weight:700}
+.center{text-align:center}
+.right{margin-inline-start:auto}
+.flex{display:flex;align-items:center;gap:8px}
+.wrap{flex-wrap:wrap}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.hide{display:none!important}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">Z</div>
+      <div>
+        <b>زيلكس</b>
+        <small>نظام إدارة المتاجر والجملة</small>
+      </div>
+    </div>
+    <div class="co-pill">🏢 <span id="co-name">شركة النور للتجارة والتوزيع</span></div>
+    <div class="search">
+      <input type="text" placeholder="ابحث عن صنف، عميل، فاتورة…" onkeydown="if(event.key==='Enter')toast('البحث يعمل داخل النسخة الكاملة')">
+      <span>🔍</span>
+    </div>
+    <div class="top-actions">
+      <span class="pill d" title="نسخة تجريبية للعرض">ديمو — بيانات وهمية</span>
+      <button class="icon-btn" onclick="toast('3 تنبيهات: أصناف نافدة، اعتماد خصم، تسوية مندوب')">🔔<i class="dot"></i></button>
+      <button class="icon-btn" onclick="toast('رسائل واتساب: 4 رسائل بانتظار الإرسال')">💬</button>
+      <div class="user" onclick="toast('مدير النظام — كل الصلاحيات')">
+        <div class="avatar">م م</div>
+        <div>
+          <b>مصطفى محمود</b>
+          <small>مدير النظام</small>
+        </div>
+      </div>
+    </div>
+  </header>
+  <aside class="side" id="side"></aside>
+  <main class="main" id="view"></main>
+</div>
+<div id="modal-root"></div>
+<script>
+/* Zilks Commerce ERP — demo data (all fictional) */
+const DB = {
+  company: 'شركة النور للتجارة والتوزيع',
+  branch: 'المخزن الرئيسي — القاهرة',
+  branches: ['المخزن الرئيسي — القاهرة', 'فرع الجيزة', 'فرع الإسكندرية', 'فرع المنصورة'],
+
+  kpis: {
+    salesToday: 48650, salesYesterday: 41200, invoicesToday: 37, avgInvoice: 1315,
+    collect: 213400, receivables: 96400, stockValue: 1284500, lowStock: 6, outStock: 3,
+    onlineOrders: 12, marketerSales: 18400
+  },
+
+  products: [
+    { id:'P-1001', name:'أرز مصري فاخر ١ كجم', sku:'RC-1001', cat:'بقالة جافة', mfr:'شركة النيل للأرز', unit:'كيس', emoji:'🍚', price:32, cost:26, stock:240, tiers:[{min:1,price:32},{min:12,price:30},{min:48,price:28.5}], supplier:'شركة النيل للأرز' },
+    { id:'P-1002', name:'سكر ناعم ١ كجم', sku:'SG-1002', cat:'بقالة جافة', mfr:'شركة الدلتا للسكر', unit:'كيس', emoji:'🧂', price:28, cost:23, stock:180, tiers:[{min:1,price:28},{min:24,price:26.5}], supplier:'شركة الدلتا للسكر' },
+    { id:'P-1003', name:'زيت عافية ١ لتر', sku:'OL-1003', cat:'زيوت', mfr:'مصنع الزيوت المتحدة', unit:'زجاجة', emoji:'🫙', price:78, cost:66, stock:64, tiers:[{min:1,price:78},{min:6,price:74}], supplier:'مصنع الزيوت المتحدة' },
+    { id:'P-1004', name:'شاي العروسة ١٠٠ فتلة', sku:'TE-1004', cat:'مشروبات', mfr:'العروسة للشاي', unit:'علبة', emoji:'🍵', price:62, cost:52, stock:12, tiers:[{min:1,price:62},{min:12,price:58}], supplier:'العروسة للشاي' },
+    { id:'P-1005', name:'مياه معدنية ١.٥ لتر × ٦', sku:'WT-1005', cat:'مشروبات', mfr:'الدلتا للمياه', unit:'كرتونة', emoji:'💧', price:45, cost:36, stock:0, tiers:[{min:1,price:45},{min:10,price:42}], supplier:'الدلتا للمياه' },
+    { id:'P-1006', name:'لبن جهينة ١ لتر', sku:'ML-1006', cat:'ألبان', mfr:'جهينة', unit:'كرتونة', emoji:'🥛', price:42, cost:35, stock:96, tiers:[{min:1,price:42},{min:12,price:39}], supplier:'جهينة' },
+    { id:'P-1007', name:'مكرونة إيطاليانو ٤٠٠ جم', sku:'PS-1007', cat:'بقالة جافة', mfr:'إيطاليانو', unit:'كيس', emoji:'🍝', price:18, cost:14, stock:320, tiers:[{min:1,price:18},{min:24,price:16.5}], supplier:'يونيليفر مصر' },
+    { id:'P-1008', name:'صابون سائل ٢ لتر', sku:'SP-1008', cat:'منظفات', mfr:'يونيليفر مصر', unit:'زجاجة', emoji:'🧴', price:95, cost:78, stock:28, tiers:[{min:1,price:95},{min:6,price:89}], supplier:'يونيليفر مصر' },
+    { id:'P-1009', name:'مناديل مطبخ ٤ لفات', sku:'TX-1009', cat:'منظفات', mfr:'فاين', unit:'باكو', emoji:'🧻', price:55, cost:44, stock:44, tiers:[{min:1,price:55},{min:12,price:51}], supplier:'يونيليفر مصر' },
+    { id:'P-1010', name:'تونة سيوة ١٤٠ جم', sku:'TN-1010', cat:'معلبات', mfr:'سيوة', unit:'علبة', emoji:'🐟', price:38, cost:30, stock:8, tiers:[{min:1,price:38},{min:24,price:35}], supplier:'يونيليفر مصر' },
+    { id:'P-1011', name:'بسكويت شاي ٦٠٠ جم', sku:'BS-1011', cat:'بسكويت', mfr:'إيديتا', unit:'باكو', emoji:'🍪', price:65, cost:50, stock:130, tiers:[{min:1,price:65},{min:6,price:60}], supplier:'إيديتا' },
+    { id:'P-1012', name:'عسل نحل ٥٠٠ جم', sku:'HN-1012', cat:'بقالة جافة', mfr:'النحلة', unit:'برطمان', emoji:'🍯', price:145, cost:118, stock:36, tiers:[{min:1,price:145},{min:6,price:135}], supplier:'شركة النحلة' },
+    { id:'P-1013', name:'جبنة رومي ٢٥٠ جم', sku:'CH-1013', cat:'ألبان', mfr:'الروابي', unit:'قطعة', emoji:'🧀', price:88, cost:70, stock:22, tiers:[{min:1,price:88},{min:10,price:82}], supplier:'جهينة' },
+    { id:'P-1014', name:'قهوة تركي ٢٠٠ جم', sku:'CF-1014', cat:'مشروبات', mfr:'أبو عوف', unit:'باكو', emoji:'☕', price:72, cost:58, stock:55, tiers:[{min:1,price:72},{min:6,price:67}], supplier:'أبو عوف' },
+    { id:'P-1015', name:'باكو رمضان (مجموعة ٥ أصناف)', sku:'BD-1015', cat:'عروض ومجموعات', mfr:'زيلكس', unit:'باكو', emoji:'🎁', price:520, cost:420, stock:40, tiers:[{min:1,price:520},{min:5,price:495}], supplier:'—', bundle:['P-1001','P-1002','P-1003','P-1007','P-1004'] }
+  ],
+
+  categories: [
+    { name:'بقالة جافة', cnt:5, kids:[{name:'أرز وسكر',cnt:2},{name:'مكرونة',cnt:1},{name:'عسل ومربى',cnt:1}] },
+    { name:'زيوت', cnt:1, kids:[] },
+    { name:'مشروبات', cnt:2, kids:[{name:'شاي وقهوة',cnt:2},{name:'مياه',cnt:0}] },
+    { name:'ألبان', cnt:2, kids:[] },
+    { name:'منظفات', cnt:2, kids:[] },
+    { name:'معلبات', cnt:1, kids:[] },
+    { name:'بسكويت', cnt:1, kids:[] },
+    { name:'عروض ومجموعات', cnt:1, kids:[] }
+  ],
+
+  customers: [
+    { id:'C-201', name:'سوبر ماركت الأمانة', cat:'سوبر ماركت', tier:'جملة', credit:150000, balance:42800, phones:['0100 123 4567','0111 987 6543'], addr:'مدينة نصر — عباس العقاد', marketer:'أحمد سمير', allowCredit:true, fav:['أرز مصري فاخر ١ كجم','سكر ناعم ١ كجم','زيت عافية ١ لتر'] },
+    { id:'C-202', name:'بقالة النور', cat:'بقالة', tier:'نصف جملة', credit:30000, balance:12450, phones:['0122 555 8899'], addr:'المعادي — شارع ٩', marketer:'أحمد سمير', allowCredit:true, fav:['شاي العروسة ١٠٠ فتلة','مكرونة إيطاليانو ٤٠٠ جم'] },
+    { id:'C-203', name:'هايبر الصفوة', cat:'هايبر ماركت', tier:'جملة', credit:300000, balance:0, phones:['0106 400 1122','0106 400 1123'], addr:'مصر الجديدة — الميرغني', marketer:'منى عبد الله', allowCredit:true, fav:['لبن جهينة ١ لتر','مناديل مطبخ ٤ لفات'] },
+    { id:'C-204', name:'ماركت الحرمين', cat:'سوبر ماركت', tier:'تجزئة', credit:0, balance:0, phones:['0155 771 3300'], addr:'شبرا — شارع الترعة', marketer:'—', allowCredit:false, fav:['بسكويت شاي ٦٠٠ جم'] },
+    { id:'C-205', name:'شركة توزيع الدلتا', cat:'موزع', tier:'جملة', credit:500000, balance:186300, phones:['0100 909 4455'], addr:'طنطا — المنطقة الصناعية', marketer:'كريم فؤاد', allowCredit:true, fav:['مياه معدنية ١.٥ لتر × ٦','صابون سائل ٢ لتر'] },
+    { id:'C-206', name:'بقالة أبو خالد', cat:'بقالة', tier:'نصف جملة', credit:15000, balance:7300, phones:['0128 332 7711'], addr:'فيصل — شارع الملك', marketer:'أحمد سمير', allowCredit:true, fav:['تونة سيوة ١٤٠ جم','جبنة رومي ٢٥٠ جم'] },
+    { id:'C-207', name:'سوبر ماركت المدينة', cat:'سوبر ماركت', tier:'جملة', credit:120000, balance:24100, phones:['0114 220 8899'], addr:'٦ أكتوبر — الحصري', marketer:'منى عبد الله', allowCredit:true, fav:['أرز مصري فاخر ١ كجم','زيت عافية ١ لتر'] },
+    { id:'C-208', name:'مينى ماركت الرحمة', cat:'بقالة', tier:'تجزئة', credit:0, balance:0, phones:['0109 118 2233'], addr:'حلوان — شارع منصور', marketer:'—', allowCredit:false, fav:['قهوة تركي ٢٠٠ جم'] }
+  ],
+  customerCats: [
+    { name:'سوبر ماركت', cnt:3, kids:[{name:'سوبر ماركت كبير',cnt:2},{name:'سوبر ماركت صغير',cnt:1}] },
+    { name:'بقالة', cnt:3, kids:[] },
+    { name:'هايبر ماركت', cnt:1, kids:[] },
+    { name:'موزع', cnt:1, kids:[] }
+  ],
+
+  suppliers: [
+    { id:'S-01', name:'شركة النيل للأرز', cat:'بقالة جافة', balance:84000, phones:['0100 111 2233'], items:3, terms:'٣٠ يوم' },
+    { id:'S-02', name:'مصنع الزيوت المتحدة', cat:'زيوت', balance:32000, phones:['0122 445 6677'], items:2, terms:'١٥ يوم' },
+    { id:'S-03', name:'العروسة للشاي', cat:'مشروبات', balance:0, phones:['0111 908 7766'], items:1, terms:'دفع فوري' },
+    { id:'S-04', name:'جهينة', cat:'ألبان', balance:61500, phones:['19660'], items:3, terms:'٧ يوم' },
+    { id:'S-05', name:'يونيليفر مصر', cat:'منظفات ومعلبات', balance:112400, phones:['19000'], items:4, terms:'٤٥ يوم' },
+    { id:'S-06', name:'شركة الدلتا للسكر', cat:'بقالة جافة', balance:12750, phones:['0100 777 9911'], items:1, terms:'٣٠ يوم' }
+  ],
+  supplierCats: [
+    { name:'بقالة جافة', cnt:2, kids:[] },
+    { name:'زيوت', cnt:1, kids:[] },
+    { name:'مشروبات', cnt:1, kids:[] },
+    { name:'ألبان', cnt:1, kids:[] },
+    { name:'منظفات ومعلبات', cnt:1, kids:[] }
+  ],
+
+  invoices: [
+    { id:'INV-1042', cust:'سوبر ماركت الأمانة', date:'2026-12-22 11:42', channel:'المتجر', total:8640, pay:'آجل', status:'تم التسليم', items:9, rep:'—', area:'مدينة نصر', fee:0, waybill:'', approved:'سارة' },
+    { id:'INV-1041', cust:'هايبر الصفوة', date:'2026-12-22 11:05', channel:'واتساب', total:12480, pay:'فيزا', status:'جاهز للتحضير', items:14, rep:'محمد عادل', area:'مصر الجديدة', fee:35, waybill:'', approved:'سارة' },
+    { id:'INV-1040', cust:'بقالة النور', date:'2026-12-22 10:31', channel:'المتجر', total:3120, pay:'كاش', status:'تم التسليم', items:6, rep:'عمرو حسن', area:'المعادي', fee:25, waybill:'', approved:'سارة' },
+    { id:'INV-1039', cust:'طلب أونلاين — نادية م.', date:'2026-12-22 10:02', channel:'فيسبوك', total:1875, pay:'كاش عند الاستلام', status:'مع المندوب', items:5, rep:'عمرو حسن', area:'المعادي', fee:25, waybill:'', approved:'سارة' },
+    { id:'INV-1038', cust:'شركة توزيع الدلتا', date:'2026-12-22 09:48', channel:'المتجر', total:24300, pay:'آجل', status:'بانتظار الموافقة', items:22, rep:'—', area:'طنطا', fee:0, waybill:'', approved:'—' },
+    { id:'INV-1037', cust:'طلب شحن — ماركت الحرمين', date:'2026-12-21 18:20', channel:'تيليجرام', total:5460, pay:'كاش', status:'تم الشحن', items:8, rep:'شركة الشحن', area:'شبرا', fee:0, waybill:'ARX-8821447', approved:'سارة' },
+    { id:'INV-1036', cust:'سوبر ماركت المدينة', date:'2026-12-21 17:05', channel:'المتجر', total:9750, pay:'مقسم', status:'تم التسليم', items:11, rep:'محمد عادل', area:'٦ أكتوبر', fee:40, waybill:'', approved:'سارة' },
+    { id:'INV-1035', cust:'بقالة أبو خالد', date:'2026-12-21 16:12', channel:'تيك توك', total:2210, pay:'كاش', status:'مرتجع جزئي', items:4, rep:'عمرو حسن', area:'فيصل', fee:30, waybill:'', approved:'سارة' }
+  ],
+  invoiceLines: [
+    { name:'أرز مصري فاخر ١ كجم', qty:120, price:30, total:3600 },
+    { name:'سكر ناعم ١ كجم', qty:60, price:26.5, total:1590 },
+    { name:'زيت عافية ١ لتر', qty:36, price:74, total:2664 },
+    { name:'شاي العروسة ١٠٠ فتلة', qty:12, price:58, total:696 }
+  ],
+
+  orders: [
+    { id:'SO-308', cust:'هايبر الصفوة', date:'2026-12-22', total:12480, status:'بانتظار التحويل', marketer:'منى عبد الله' },
+    { id:'SO-307', cust:'طلب أونلاين — هشام ع.', date:'2026-12-22', total:2340, status:'جديد', marketer:'—' },
+    { id:'SO-306', cust:'سوبر ماركت المدينة', date:'2026-12-21', total:6110, status:'تم التحويل', marketer:'منى عبد الله' },
+    { id:'SO-305', cust:'بقالة النور', date:'2026-12-21', total:1980, status:'جديد', marketer:'أحمد سمير' },
+    { id:'SO-304', cust:'شركة توزيع الدلتا', date:'2026-12-20', total:31200, status:'تم التحويل', marketer:'كريم فؤاد' }
+  ],
+
+  prepQueue: [
+    { id:'INV-1041', cust:'هايبر الصفوة', items:14, picker:'—', status:'جاهز للتحضير', note:'تغليف كراتين — ٣ أقسام', time:'11:06' },
+    { id:'INV-1039', cust:'طلب أونلاين — نادية م.', items:5, picker:'سيد', status:'جاري التجهيز', note:'شنطة هدية', time:'10:04' },
+    { id:'INV-1038', cust:'شركة توزيع الدلتا', items:22, picker:'—', status:'بانتظار الموافقة', note:'خصم ٣٪ مطلوب', time:'09:49' }
+  ],
+
+  returns: [
+    { id:'RT-118', inv:'INV-1035', cust:'بقالة أبو خالد', date:'2026-12-21', total:420, type:'مرتجع بيع', reason:'تالف — عبوة مفتوحة', status:'تم الخصم من الرصيد' },
+    { id:'EX-024', inv:'INV-1036', cust:'سوبر ماركت المدينة', date:'2026-12-21', total:640, type:'فاتورة استبدال', reason:'استبدال زيت بزيت آخر', status:'تم' },
+    { id:'RT-117', inv:'INV-1028', cust:'بقالة النور', date:'2026-12-19', total:190, type:'مرتجع بيع', reason:'قرب انتهاء صلاحية', status:'تم' }
+  ],
+
+  purchaseOrders: [
+    { id:'PO-512', sup:'يونيليفر مصر', date:'2026-12-22', total:48000, status:'بانتظار التوريد', items:9 },
+    { id:'PO-511', sup:'جهينة', date:'2026-12-21', total:26400, status:'مستلم جزئيًا', items:5 },
+    { id:'PO-510', sup:'شركة النيل للأرز', date:'2026-12-20', total:78000, status:'تم التوريد', items:3 }
+  ],
+  purchaseInvoices: [
+    { id:'PI-902', sup:'شركة النيل للأرز', date:'2026-12-20', total:78000, disc:2000, bonus:'٥ شكاير أرز', landed:1450, status:'مسددة' },
+    { id:'PI-901', sup:'جهينة', date:'2026-12-18', total:26400, disc:0, bonus:'كرتونة لبن', landed:620, status:'جزئي' },
+    { id:'PI-900', sup:'يونيليفر مصر', date:'2026-12-15', total:112400, disc:3400, bonus:'—', landed:2380, status:'آجل' }
+  ],
+  landedLines: [
+    { name:'أرز مصري فاخر ١ كجم', qty:1200, price:26, total:31200, share:580, unitCost:26.48 },
+    { name:'سكر ناعم ١ كجم', qty:900, price:23, total:20700, share:385, unitCost:23.43 },
+    { name:'مكرونة إيطاليانو ٤٠٠ جم', qty:1000, price:14, total:14000, share:260, unitCost:14.26 },
+    { name:'شاي العروسة ١٠٠ فتلة', qty:200, price:52, total:10400, share:225, unitCost:53.13 }
+  ],
+  purchaseReturns: [
+    { id:'PR-77', sup:'جهينة', date:'2026-12-17', total:3600, reason:'صلاحية قريبة', status:'تم الخصم من المورد' },
+    { id:'PR-76', sup:'يونيليفر مصر', date:'2026-12-12', total:1850, reason:'تالف بالنقل', status:'تم' }
+  ],
+
+  stock: { warehouses:['المخزن الرئيسي','فرع الجيزة','فرع الإسكندرية','فرع المنصورة'] },
+  transfers: [
+    { id:'TR-441', from:'المخزن الرئيسي', to:'فرع الجيزة', items:6, qty:180, date:'2026-12-22', status:'بانتظار الموافقة', by:'سارة' },
+    { id:'TR-440', from:'المخزن الرئيسي', to:'فرع الإسكندرية', items:4, qty:96, date:'2026-12-21', status:'تم الاستلام', by:'سارة' },
+    { id:'TR-439', from:'فرع المنصورة', to:'المخزن الرئيسي', items:2, qty:40, date:'2026-12-20', status:'تم الاستلام', by:'محمود' }
+  ],
+  countSheets: [
+    { id:'CNT-88', wh:'المخزن الرئيسي', type:'جرد كامل', date:'2026-12-20', items:15, diff:'-٤ أصناف', status:'معتمد' },
+    { id:'CNT-87', wh:'فرع الجيزة', type:'جرد جزئي (ألبان)', date:'2026-12-19', items:2, diff:'+٢ صنف', status:'معتمد' }
+  ],
+
+  expenses: [
+    { id:'EXP-330', cat:'تشغيل', sub:'إيجار', desc:'إيجار المخزن — ديسمبر', amount:18000, date:'2026-12-01', link:'—' },
+    { id:'EXP-329', cat:'تسويق', sub:'إعلانات', desc:'حملة فيسبوك — أسبوع', amount:4200, date:'2026-12-18', link:'—' },
+    { id:'EXP-328', cat:'نقل وشحن', sub:'بنزين', desc:'بنزين دراجات المناديب', amount:3100, date:'2026-12-18', link:'INV-1036' },
+    { id:'EXP-327', cat:'تشغيل', sub:'كهرباء', desc:'فاتورة كهرباء نوفمبر', amount:2600, date:'2026-12-10', link:'—' }
+  ],
+  expenseCats: [
+    { name:'تشغيل', cnt:3, kids:[{name:'إيجار',cnt:1},{name:'كهرباء ومياه',cnt:1},{name:'صيانة',cnt:1}] },
+    { name:'تسويق', cnt:1, kids:[{name:'إعلانات',cnt:1}] },
+    { name:'نقل وشحن', cnt:1, kids:[{name:'بنزين',cnt:1}] }
+  ],
+
+  boxes: [
+    { name:'خزنة رئيسية', type:'خزنة', balance:186400, cur:'ج.م', keeper:'مصطفى محمود' },
+    { name:'خزنة فرع الجيزة', type:'خزنة', balance:42300, cur:'ج.م', keeper:'سارة' },
+    { name:'كاشير المخزن', type:'خزينة', balance:8650, cur:'ج.م', keeper:'محمود' },
+    { name:'محفظة فيزا', type:'خزينة', balance:12400, cur:'ج.م', keeper:'محمود' },
+    { name:'عهدة المناديب', type:'خزينة', balance:9700, cur:'ج.م', keeper:'عمرو حسن' }
+  ],
+  boxCats: [
+    { name:'خزائن رئيسية', cnt:2, kids:[] },
+    { name:'خزائن نقاط بيع', cnt:2, kids:[] },
+    { name:'عهد', cnt:1, kids:[] }
+  ],
+
+  vouchers: [
+    { id:'RC-611', type:'قبض', party:'سوبر ماركت الأمانة', amount:5000, box:'خزنة رئيسية', date:'2026-12-22', by:'محمود' },
+    { id:'PY-312', type:'صرف', party:'يونيليفر مصر', amount:22400, box:'خزنة رئيسية', date:'2026-12-21', by:'مصطفى محمود' },
+    { id:'RC-610', type:'قبض', party:'بقالة النور', amount:3120, box:'كاشير المخزن', date:'2026-12-22', by:'محمود' }
+  ],
+
+  employees: [
+    { id:'E-01', name:'سارة إبراهيم', job:'مشرف مبيعات', shift:'٩ ص — ٥ م', in:'08:56', out:'—', status:'حاضر', fp:'بصمة ١', sales:18400, comm:552 },
+    { id:'E-02', name:'محمود رجب', job:'كاشير', shift:'٩ ص — ٥ م', in:'09:04', out:'—', status:'حاضر', fp:'بصمة ٢', sales:12850, comm:257 },
+    { id:'E-03', name:'عمرو حسن', job:'مندوب توصيل', shift:'٩ ص — ٦ م', in:'08:41', out:'—', status:'حاضر', fp:'بصمة ١', sales:0, comm:0 },
+    { id:'E-04', name:'منى عبد الله', job:'مسوقة', shift:'١٠ ص — ٦ م', in:'10:12', out:'—', status:'تأخير', fp:'بصمة ٣', sales:6200, comm:310 },
+    { id:'E-05', name:'كريم فؤاد', job:'مسوق', shift:'٩ ص — ٥ م', in:'—', out:'—', status:'غائب', fp:'—', sales:0, comm:0 },
+    { id:'E-06', name:'هدى سامي', job:'محاسبة', shift:'٩ ص — ٥ م', in:'08:58', out:'—', status:'حاضر', fp:'بصمة ٢', sales:0, comm:0 },
+    { id:'E-07', name:'سيد عبد الحميد', job:'عامل مخزن', shift:'٨ ص — ٤ م', in:'07:55', out:'—', status:'حاضر', fp:'بصمة ١', sales:0, comm:0 },
+    { id:'E-08', name:'أحمد سمير', job:'مسوق', shift:'٩ ص — ٥ م', in:'09:22', out:'—', status:'تأخير', fp:'بصمة ٣', sales:12200, comm:610 }
+  ],
+  hrExtra: { leaves:3, advances:4500, penalties:250, deductions:1200, bonuses:1800, empPurchases: 6400 },
+
+  loyalty: [
+    { cust:'سوبر ماركت الأمانة', points:4820, tier:'ذهبي', last:'2026-12-22', value:241 },
+    { cust:'هايبر الصفوة', points:12150, tier:'بلاتيني', last:'2026-12-22', value:607 },
+    { cust:'بقالة النور', points:1640, tier:'فضي', last:'2026-12-21', value:82 },
+    { cust:'سوبر ماركت المدينة', points:3260, tier:'ذهبي', last:'2026-12-21', value:163 }
+  ],
+
+  offers: [
+    { id:'OF-21', name:'٢ + ١ مجانًا على المكرونة', type:'كمية', scope:'مكرونة إيطاليانو', from:'2026-12-01', to:'2026-12-31', status:'ساري', used:38 },
+    { id:'OF-20', name:'خصم ٥٪ على باكو رمضان', type:'نسبة', scope:'مجموعات', from:'2026-12-15', to:'2027-01-15', status:'ساري', used:12 },
+    { id:'OF-19', name:'هدية شنطة عند ١٠٠٠ ج.م', type:'هدية', scope:'كل الأصناف', from:'2026-12-20', to:'2026-12-25', status:'ساري', used:6 },
+    { id:'OF-18', name:'خصم ١٠٪ على المنظفات', type:'نسبة', scope:'منظفات', from:'2026-11-01', to:'2026-11-30', status:'منتهي', used:104 }
+  ],
+
+  coupons: [
+    { code:'NOUR10', type:'نسبة ١٠٪', used:24, limit:100, from:'2026-12-01', to:'2026-12-31', status:'ساري' },
+    { code:'WELCOME50', type:'خصم ٥٠ ج.م', used:61, limit:200, from:'2026-11-01', to:'2027-01-31', status:'ساري' },
+    { code:'RAMADAN15', type:'نسبة ١٥٪', used:0, limit:500, from:'2027-02-01', to:'2027-03-31', status:'مجدول' },
+    { code:'SHIP0', type:'توصيل مجاني', used:18, limit:50, from:'2026-12-15', to:'2026-12-22', status:'ساري' }
+  ],
+
+  marketers: [
+    { id:'M-01', name:'أحمد سمير', cat:'جملة', target:60000, achieved:48200, pct:80, comm:2410, orders:34, due:2410, perms:'خصم حتى ٥٪' },
+    { id:'M-02', name:'منى عبد الله', cat:'جملة', target:80000, achieved:61400, pct:77, comm:3070, orders:28, due:3070, perms:'خصم حتى ٥٪' },
+    { id:'M-03', name:'كريم فؤاد', cat:'موزعين', target:150000, achieved:96500, pct:64, comm:4825, orders:11, due:4825, perms:'خصم حتى ٧٪' },
+    { id:'M-04', name:'هدى سامي', cat:'تجزئة', target:30000, achieved:18900, pct:63, comm:945, orders:41, due:945, perms:'خصم حتى ٣٪' },
+    { id:'M-05', name:'يوسف نبيل', cat:'تجزئة', target:25000, achieved:7400, pct:30, comm:370, orders:9, due:0, perms:'خصم حتى ٣٪' }
+  ],
+  marketerCats: [ { name:'جملة', cnt:2, kids:[] }, { name:'موزعين', cnt:1, kids:[] }, { name:'تجزئة', cnt:2, kids:[] } ],
+  marketerTargets: [
+    { m:'أحمد سمير', item:'أرز مصري فاخر ١ كجم', target:600, done:520, bonus:'٣٪ إضافي' },
+    { m:'أحمد سمير', item:'زيت عافية ١ لتر', target:200, done:214, bonus:'٢٪ إضافي' },
+    { m:'منى عبد الله', item:'لبن جهينة ١ لتر', target:400, done:268, bonus:'٢٪ إضافي' },
+    { m:'كريم فؤاد', item:'مياه معدنية ١.٥ لتر × ٦', target:1500, done:980, bonus:'١.٥٪ إضافي' }
+  ],
+
+  drivers: [
+    { id:'D-01', name:'عمرو حسن', area:'المعادي — حلوان', orders:9, cash:7350, status:'في الطريق', shift:'مفتوح' },
+    { id:'D-02', name:'محمد عادل', area:'مصر الجديدة — مدينة نصر', orders:7, cash:9840, status:'رجع للمخزن', shift:'مفتوح' },
+    { id:'D-03', name:'إبراهيم سعد', area:'٦ أكتوبر — الشيخ زايد', orders:5, cash:4120, status:'في الطريق', shift:'مفتوح' },
+    { id:'D-04', name:'حسن علي', area:'فيصل — الهرم', orders:4, cash:1980, status:'مغلق', shift:'مغلق' },
+    { id:'D-05', name:'طارق يوسف', area:'شبرا — روض الفرج', orders:6, cash:5210, status:'في الطريق', shift:'مفتوح' }
+  ],
+  driverSettlement: [
+    { rep:'عمرو حسن', assigned:7350, collected:6800, diff:-550, orders:9, status:'فرق عجز' },
+    { rep:'محمد عادل', assigned:9840, collected:9840, diff:0, orders:7, status:'مطابق' },
+    { rep:'إبراهيم سعد', assigned:4120, collected:4200, diff:80, orders:5, status:'فرق زيادة' }
+  ],
+
+  shippers: [
+    { id:'SH-01', name:'أرامكس', waybills:42, delivered:38, returned:4, cod:28600, due:28600, status:'تسوية معلقة' },
+    { id:'SH-02', name:'بوسطة', waybills:31, delivered:29, returned:2, cod:19400, due:0, status:'تمت التسوية' },
+    { id:'SH-03', name:'J&T Express', waybills:18, delivered:15, returned:3, cod:11250, due:11250, status:'تسوية معلقة' },
+    { id:'SH-04', name:'مصر للبريد', waybills:7, delivered:6, returned:1, cod:3400, due:0, status:'تمت التسوية' }
+  ],
+
+  geo: [
+    { gov:'القاهرة', areas:[ {name:'مدينة نصر', type:'توصيل', fee:25}, {name:'المعادي', type:'توصيل', fee:25}, {name:'مصر الجديدة', type:'توصيل', fee:30}, {name:'شبرا', type:'توصيل', fee:30}, {name:'حلوان', type:'توصيل', fee:35} ] },
+    { gov:'الجيزة', areas:[ {name:'٦ أكتوبر', type:'توصيل', fee:40}, {name:'الشيخ زايد', type:'توصيل', fee:40}, {name:'الهرم', type:'توصيل', fee:30}, {name:'فيصل', type:'توصيل', fee:30} ] },
+    { gov:'الإسكندرية', areas:[ {name:'سموحة', type:'شحن', fee:60}, {name:'العجمي', type:'شحن', fee:70} ] },
+    { gov:'الدقهلية', areas:[ {name:'المنصورة', type:'شحن', fee:65}, {name:'طلخا', type:'شحن', fee:70} ] },
+    { gov:'الشرقية', areas:[ {name:'الزقازيق', type:'شحن', fee:70} ] },
+    { gov:'كفر الشيخ', areas:[ {name:'كفر الشيخ', type:'شحن', fee:75}, {name:'دسوق', type:'شحن', fee:80} ] }
+  ],
+
+  complaints: [
+    { id:'TK-208', cust:'طلب أونلاين — نادية م.', subject:'تأخير التوصيل ساعة', owner:'خدمة العملاء', status:'مفتوح', opened:'2026-12-22 11:20', last:'رد واتساب' },
+    { id:'TK-207', cust:'بقالة أبو خالد', subject:'صنف وصل تالف', owner:'سارة', status:'قيد المعالجة', opened:'2026-12-21 15:10', last:'متابعة هاتفية' },
+    { id:'TK-206', cust:'هايبر الصفوة', subject:'فاتورة غير مطابقة', owner:'هدى', status:'مغلق', opened:'2026-12-19 10:05', last:'تم التسوية' }
+  ],
+  followups: [
+    { order:'INV-1040', cust:'بقالة النور', rule:'بعد التسليم بـ ٢٤ ساعة', due:'2026-12-23 10:31', status:'مجدول' },
+    { order:'INV-1036', cust:'سوبر ماركت المدينة', rule:'بعد التسليم بـ ٤٨ ساعة', due:'2026-12-23 17:05', status:'مجدول' },
+    { order:'INV-1028', cust:'بقالة النور', rule:'تقييم رضا', due:'2026-12-21 12:00', status:'تم' }
+  ],
+
+  users: [
+    { name:'مصطفى محمود', role:'مدير النظام', branch:'كل الفروع', status:'نشط', last:'الآن' },
+    { name:'سارة إبراهيم', role:'مشرف مبيعات', branch:'المخزن الرئيسي', status:'نشط', last:'قبل ٤ د' },
+    { name:'محمود رجب', role:'كاشير', branch:'المخزن الرئيسي', status:'نشط', last:'الآن' },
+    { name:'هدى سامي', role:'محاسب', branch:'كل الفروع', status:'نشط', last:'قبل ١٨ د' },
+    { name:'عمرو حسن', role:'مندوب', branch:'المخزن الرئيسي', status:'نشط', last:'قبل ٢ د' },
+    { name:'أحمد سمير', role:'مسوق', branch:'المخزن الرئيسي', status:'نشط', last:'قبل ٢٥ د' }
+  ],
+  roles: [
+    { name:'مدير النظام', users:1, perms:'كل الصلاحيات' },
+    { name:'مشرف مبيعات', users:2, perms:'فواتير، اعتماد خصم، مخزون' },
+    { name:'كاشير', users:3, perms:'نقطة بيع، وردية' },
+    { name:'محاسب', users:2, perms:'خزائن، سندات، تقارير مالية' },
+    { name:'مندوب', users:5, perms:'طلبات التسليم، تحصيل' }
+  ],
+  orgTree: [
+    { name:'الإدارة العليا', cnt:1, kids:[{name:'إدارة المبيعات',cnt:4,kids:[{name:'التجزئة',cnt:2},{name:'الجملة',cnt:2}]},{name:'المخازن',cnt:3},{name:'المالية',cnt:2},{name:'التسويق',cnt:3}] }
+  ],
+
+  reports: [
+    { name:'تقرير المبيعات اليومي', grp:'المبيعات', desc:'مبيعات لكل صنف وكل قناة وكل مندوب', fmt:'Excel / PDF' },
+    { name:'أعمار الديون', grp:'العملاء', desc:'أرصدة العملاء وأعمار الدين ٣٠/٦٠/٩٠', fmt:'Excel / PDF' },
+    { name:'حركة المخزون', grp:'المخزون', desc:'وارد/صادر/رصيد لكل صنف وفرع', fmt:'Excel / PDF' },
+    { name:'تقرير الأصناف الراكدة', grp:'المخزون', desc:'أصناف بدون حركة ٣٠/٦٠/٩٠ يوم', fmt:'Excel' },
+    { name:'تقرير هامش الربح', grp:'المالية', desc:'ربح لكل صنف/فاتورة/عميل', fmt:'Excel / PDF' },
+    { name:'تسوية المناديب اليومية', grp:'التوصيل', desc:'محصل/مسلم/عجز لكل مندوب', fmt:'PDF' },
+    { name:'تسوية شركات الشحن', grp:'الشحن', desc:'بوليصة/تسليم/مرتجع/تحصيل', fmt:'Excel' },
+    { name:'عمولات المسوقين', grp:'المسوقين', desc:'مبيعات/هدف/عمولة/مستحق', fmt:'Excel' },
+    { name:'حضور وانصراف الموظفين', grp:'الموارد البشرية', desc:'بصمة، تأخير، غياب، أذونات', fmt:'PDF' },
+    { name:'تقرير المصروفات', grp:'المالية', desc:'مصروف لكل بند ومقارنة بالفترة السابقة', fmt:'Excel' },
+    { name:'تقرير العروض والكوبونات', grp:'التسويق', desc:'استخدام كل عرض/كوبون وأثره على المبيعات', fmt:'Excel' },
+    { name:'تقرير خدمة العملاء', grp:'العملاء', desc:'شكاوى، زمن الاستجابة، متابعات بعد الطلب', fmt:'PDF' }
+  ],
+
+  storeOrders: [
+    { id:'WEB-881', cust:'نادية محمود', total:1875, pay:'كاش عند الاستلام', status:'تم الاستلام في النظام', channel:'المتجر الإلكتروني', time:'10:02' },
+    { id:'WEB-880', cust:'هشام عاطف', total:2340, pay:'فيزا', status:'طلب بيع', channel:'المتجر الإلكتروني', time:'09:41' },
+    { id:'WEB-879', cust:'سلمى فتحي', total:960, pay:'محفظة إلكترونية', status:'تم التسليم', channel:'المتجر الإلكتروني', time:'أمس' }
+  ],
+
+  notifications: [
+    { t:'٣ أصناف نافدة من المخزن الرئيسي', s:'مياه معدنية، تونة سيوة، شاي العروسة', k:'r' },
+    { t:'فاتورة INV-1038 بانتظار اعتماد خصم ٣٪', s:'شركة توزيع الدلتا — 24,300 ج.م', k:'y' },
+    { t:'فرق عجز ٥٥٠ ج.م في تسوية عمرو حسن', s:'عهدة المناديب', k:'y' },
+    { t:'تسوية أرامكس مستحقة اليوم', s:'28,600 ج.م — ٤٢ بوليصة', k:'b' }
+  ]
+};
+
+</script>
+<script>
+/* Zilks Commerce ERP — UI helpers */
+const S = { screen:'dash', tab:{}, cart:[], pay:'كاش', channel:'المتجر', cust:'C-201', coupon:'', modal:null, q:'', stockCount:{}, toasts:[] };
+
+const fmt = n => Number(n).toLocaleString('en-US');
+const money = n => fmt(n) + ' ج.م';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function pill(t, k){ return `<span class="pill ${k||'n'}">${t}</span>`; }
+function statusPill(s){
+  const map = {'تم التسليم':'g','جاهز للتحضير':'b','بانتظار الموافقة':'y','مع المندوب':'v','تم الشحن':'b','مرتجع جزئي':'r',
+    'ساري':'g','منتهي':'n','مجدول':'b','حاضر':'g','تأخير':'y','غائب':'r','مفتوح':'r','قيد المعالجة':'y','مغلق':'n',
+    'نشط':'g','مطابق':'g','فرق عجز':'r','فرق زيادة':'y','تسوية معلقة':'y','تمت التسوية':'g','تم':'g','معتمد':'g',
+    'بانتظار التوريد':'y','مستلم جزئيًا':'b','تم التوريد':'g','بانتظار التحويل':'y','جديد':'b','تم التحويل':'g',
+    'جاري التجهيز':'b','مسددة':'g','جزئي':'y','آجل':'b','مستحق':'y','تم الخصم من الرصيد':'g','تم الخصم من المورد':'g'};
+  return pill(s, map[s] || 'n');
+}
+function card(title, body, actions, hint, cls){
+  return `<section class="card ${cls||''}">
+    ${title ? `<div class="card-h"><h3>${title}</h3>${hint?`<span class="hint">${hint}</span>`:''}<div class="sp">${actions||''}</div></div>` : ''}
+    ${body}
+  </section>`;
+}
+function kpi(o){
+  return `<div class="kpi">
+    <div class="lbl">${o.label}</div>
+    <div class="val">${o.value}${o.unit?` <small>${o.unit}</small>`:''}</div>
+    <div class="foot">${o.foot||''}</div>
+    ${o.icon?`<div class="ico" style="background:${o.bg||'#E7F4ED'};color:${o.fg||'#0E7C4A'}">${o.icon}</div>`:''}
+  </div>`;
+}
+function table(cols, rows, opts){
+  opts = opts || {};
+  const head = cols.map(c => `<th class="${c.num?'num':''} ${c.cls||''}">${c.h}</th>`).join('');
+  const body = rows.map(r => `<tr ${r.onclick?`onclick="${r.onclick}" style="cursor:pointer"`:''} ${r.attrs||''}>${
+    (Array.isArray(r) ? r : r.cells).map((c,i) => `<td class="${cols[i]&&cols[i].num?'num':''} ${cols[i]&&cols[i].cls||''}">${c}</td>`).join('')
+  }</tr>`).join('');
+  return `<div class="tbl-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function tabs(items, active, screen){
+  return `<div class="tabs">${items.map(([k,l]) => `<div class="tab ${k===active?'on':''}" data-tab="${screen}:${k}">${l}</div>`).join('')}</div>`;
+}
+function mini(l,v){ return `<div class="mini"><div class="l">${l}</div><div class="v">${v}</div></div>`; }
+function bar(pct, cls){ return `<div class="bar ${cls||''}"><i style="width:${Math.max(2,Math.min(100,pct))}%"></i></div>`; }
+
+function donut(parts, size){
+  size = size || 120;
+  const total = parts.reduce((a,p)=>a+p.v,0) || 1;
+  const r = size/2 - 11, c = 2*Math.PI*r;
+  let off = 0;
+  const segs = parts.map(p => {
+    const len = c * p.v / total;
+    const s = `<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${p.c}" stroke-width="14"
+      stroke-dasharray="${len} ${c-len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="butt"></circle>`;
+    off += len; return s;
+  }).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${segs}
+    <text x="${size/2}" y="${size/2+5}" text-anchor="middle" font-size="15" font-weight="800" fill="#12211A">${fmt(total)}</text></svg>`;
+}
+function barsChart(labels, values, opts){
+  opts = opts || {};
+  const max = Math.max.apply(null, values) * 1.15 || 1;
+  const w = 100 / values.length;
+  return `<div style="display:flex;align-items:flex-end;gap:6px;height:${opts.h||140}px;padding:6px 2px 0">
+    ${values.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%">
+      <div style="font-size:10px;color:#6C7D74;font-weight:700">${opts.showVal===false?'':fmt(v)}</div>
+      <div style="width:${Math.min(80,w)}%;max-width:34px;height:${Math.max(4,(v/max)*100)}%;background:${i===values.length-1?'#0E7C4A':'#BFDCCB'};border-radius:6px 6px 2px 2px"></div>
+      <div style="font-size:10.5px;color:#6C7D74;white-space:nowrap">${labels[i]}</div>
+    </div>`).join('')}
+  </div>`;
+}
+function lineChart(values, w, h){
+  w=w||300; h=h||70;
+  const max = Math.max.apply(null, values)||1, min = Math.min.apply(null, values);
+  const pts = values.map((v,i)=>{
+    const x = (i/(values.length-1))*w;
+    const y = h - ((v-min)/((max-min)||1))*(h-10) - 5;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="#0E7C4A" stroke-width="2.4" stroke-linejoin="round"></polyline>
+    <polyline points="0,${h} ${pts} ${w},${h}" fill="#0E7C4A" opacity=".08" stroke="none"></polyline></svg>`;
+}
+function toast(msg){
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#12211A;color:#fff;padding:10px 16px;border-radius:10px;font-size:12.5px;z-index:200;box-shadow:0 10px 26px rgba(9,24,16,.3);font-weight:600';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(()=>{ el.style.transition='.25s'; el.style.opacity=0; el.style.transform='translateX(-50%) translateY(8px)'; }, 2200);
+  setTimeout(()=>el.remove(), 2600);
+}
+function openModal(title, body, footer, wide){
+  document.getElementById('modal-root').innerHTML =
+    `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal ${wide?'wide':''}">
+      <div class="modal-h"><h3>${title}</h3><button class="x" onclick="closeModal()">✕</button></div>
+      <div class="modal-b">${body}</div>
+      ${footer?`<div class="modal-f">${footer}</div>`:''}
+    </div></div>`;
+}
+function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
+
+function pageHead(crumb, title, sub, actions){
+  return `<div class="page-head"><div>
+      <div class="crumb">${crumb}</div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}
+    </div><div class="page-actions">${actions||''}</div></div>`;
+}
+
+</script>
+<script>
+/* Screens part 1: dashboard, POS, invoices, orders, preparation, returns */
+
+const SC = {};
+
+SC.dash = () => {
+  const k = DB.kpis;
+  const days = ['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+  const vals = [32400, 38900, 41200, 36700, 44100, 51200, 48650];
+  const channels = [
+    {n:'المتجر', v:18200, c:'#0E7C4A'}, {n:'واتساب', v:9400, c:'#12995C'},
+    {n:'فيسبوك', v:7600, c:'#4F79E8'}, {n:'تليجرام', v:5400, c:'#B7860B'}, {n:'تيك توك', v:8050, c:'#6D28D9'}
+  ];
+  const top = DB.products.slice().sort((a,b)=>b.stock-a.stock).slice(0,5);
+  return pageHead('الرئيسية / لوحة التحكم', 'لوحة التحكم', 'نظرة سريعة على الحركة النهاردة — ٢٢ ديسمبر ٢٠٢٦',
+      `<button class="btn" data-nav="reports">📊 التقارير</button><button class="btn pri" data-nav="pos">🧾 فاتورة بيع جديدة</button>`)
+  + `<div class="grid g4">
+      ${kpi({label:'مبيعات النهاردة', value:money(k.salesToday), foot:`<span class="up">▲ ١٨٪</span> عن أمس (${money(k.salesYesterday)})`, icon:'💰'})}
+      ${kpi({label:'فواتير النهاردة', value:fmt(k.invoicesToday), unit:'فاتورة', foot:`متوسط الفاتورة ${money(k.avgInvoice)}`, icon:'🧾', bg:'#E8EEFE', fg:'#1D4ED8'})}
+      ${kpi({label:'مستحقات على العملاء', value:money(k.receivables), foot:'٤ عملاء تجاوزوا ٧٥٪ من حد الائتمان', icon:'⏳', bg:'#FDF3E3', fg:'#B45309'})}
+      ${kpi({label:'قيمة المخزون', value:money(k.stockValue), foot:`${k.lowStock} صنف قارب النفاد · ${k.outStock} نافد`, icon:'📦', bg:'#F1EAFE', fg:'#6D28D9'})}
+    </div>
+    <div class="grid g23" style="margin-top:12px">
+      ${card('مبيعات آخر ٧ أيام', `<div class="card-b">${barsChart(days, vals, {h:170})}</div>`,
+        `<span class="pill g">إجمالي الأسبوع ${money(vals.reduce((a,b)=>a+b,0))}</span>`)}
+      ${card('قنوات البيع', `<div class="card-b" style="display:flex;gap:16px;align-items:center">
+          ${donut(channels.map(c=>({v:c.v,c:c.c})), 130)}
+          <div style="flex:1">${channels.map(c=>`<div class="flex" style="justify-content:space-between;font-size:12px;padding:3px 0">
+            <span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${c.c};margin-inline-end:6px"></i>${c.n}</span>
+            <b class="mono">${money(c.v)}</b></div>`).join('')}</div>
+        </div>`)}
+    </div>
+    <div class="grid g23">
+      ${card('تنبيهات محتاجة تصرف', `<div class="card-b" style="display:grid;gap:9px">
+        ${DB.notifications.map(n=>`<div class="note ${n.k==='y'?'y':n.k==='b'?'b':''}" style="display:flex;gap:8px;align-items:flex-start">
+          <span>${n.k==='r'?'🔴':n.k==='y'?'🟡':'🔵'}</span><div><div class="b">${n.t}</div><div class="tiny">${n.s}</div></div></div>`).join('')}
+      </div>`)}
+      ${card('أفضل ٥ أصناف حركة', table(
+        [{h:'الصنف'},{h:'المخزون',num:true},{h:'سعر البيع',num:true}],
+        top.map(p=>[`<span style="font-size:14px">${p.emoji}</span> ${p.name}`, fmt(p.stock), money(p.price)])
+      ), `<button class="btn sm ghost" data-nav="stock">كل المخزون</button>`)}
+    </div>
+    <div class="grid g2">
+      ${card('آخر الفواتير', table(
+        [{h:'الفاتورة'},{h:'العميل'},{h:'القناة'},{h:'الإجمالي',num:true},{h:'الحالة'}],
+        DB.invoices.slice(0,5).map(i=>[`<b>${i.id}</b>`, i.cust, pill(i.channel,'n'), money(i.total), statusPill(i.status)]),
+        ), `<button class="btn sm ghost" data-nav="invoices">عرض الكل</button>`)}
+      ${card('مناديب النهاردة', table(
+        [{h:'المندوب'},{h:'المنطقة'},{h:'طلبات',num:true},{h:'نقدية',num:true}],
+        DB.drivers.slice(0,4).map(d=>[d.name, `<span class="muted">${d.area}</span>`, fmt(d.orders), money(d.cash)])
+      ), `<button class="btn sm ghost" data-nav="drivers">تسوية المناديب</button>`)}
+    </div>`;
+};
+
+SC.pos = () => {
+  const cats = ['الكل', ...new Set(DB.products.map(p=>p.cat))];
+  const activeCat = S.posCat || 'الكل';
+  const q = (S.q||'').trim();
+  const list = DB.products.filter(p => (activeCat==='الكل'||p.cat===activeCat) && (!q || p.name.includes(q) || p.sku.includes(q)));
+  const cust = DB.customers.find(c=>c.id===S.cust) || DB.customers[0];
+  const lines = S.cart.map(l => { const p = DB.products.find(x=>x.id===l.id); return {...p, qty:l.qty}; });
+  const sub = lines.reduce((a,l)=>a+l.price*l.qty,0);
+  const disc = S.coupon ? Math.round(sub*0.1) : 0;
+  const tax = Math.round((sub-disc)*0.14);
+  const total = sub - disc + tax;
+
+  return pageHead('المبيعات / نقطة البيع', 'نقطة البيع', 'بيع بالتجزئة أو بالجملة — الأسعار بتتغير لوحدها حسب شريحة العميل',
+      `<button class="btn" onclick="toast('تم تعليق الفاتورة — تقدر ترجع لها من «الطلبات المعلقة»')">⏸ تعليق</button>
+       <button class="btn" onclick="toast('تم فتح وردية جديدة على كاشير المخزن')">🔓 وردية جديدة</button>`)
+  + `<div class="pos">
+    <div>
+      <div class="card" style="margin-bottom:10px"><div class="filters">
+        <div class="chips">${cats.map(c=>`<span class="chip ${c===activeCat?'on':''}" data-poscat="${c}">${c}</span>`).join('')}</div>
+        <div class="right" style="display:flex;gap:6px">
+          <input class="inp" placeholder="ابحث بالاسم أو الباركود…" value="${esc(q)}" oninput="S.q=this.value;render()" style="width:190px">
+          <button class="btn sm" onclick="toast('قارئ الباركود جاهز — امسح الصنف')">📷 باركود</button>
+        </div>
+      </div>
+      <div class="prod-grid">
+        ${list.map(p=>`<div class="prod" onclick="addToCart('${p.id}')">
+          <div class="im">${p.emoji}</div>
+          <div class="nm">${p.name}</div>
+          <div class="pr">${money(p.price)} ${p.stock===0?'<small style="color:#B42318">نافد</small>':p.stock<15?'<small style="color:#B45309">'+p.stock+' متبقي</small>':`<small>${p.stock} ${p.unit}</small>`}</div>
+        </div>`).join('') || '<div class="muted" style="padding:20px">مفيش نتائج للبحث دا</div>'}
+      </div></div>
+      <div class="note">💡 الأسعار بتتطبق حسب شريحة العميل: <b>${cust.name} — ${cust.tier}</b>. لو الكمية عدت الحد الأدنى، سعر الجملة بيتطبق تلقائيًا.</div>
+    </div>
+
+    <div class="cart">
+      <div class="cart-h"><b>الفاتورة الحالية</b><span class="pill g">${lines.length} صنف</span>
+        <button class="btn sm ghost right" onclick="S.cart=[];render()">تفريغ</button></div>
+      <div style="padding:9px 12px;border-bottom:1px solid var(--line-2);display:grid;gap:6px">
+        <select class="sel" onchange="S.cust=this.value;render()">
+          ${DB.customers.map(c=>`<option value="${c.id}" ${c.id===S.cust?'selected':''}>${c.name} — ${c.tier}</option>`).join('')}
+        </select>
+        <div style="display:flex;gap:6px">
+          <select class="sel" style="flex:1" onchange="S.channel=this.value;render()">
+            ${['المتجر','واتساب','تليجرام','فيسبوك','تيك توك','طلب أونلاين'].map(c=>`<option ${c===S.channel?'selected':''}>${c}</option>`).join('')}
+          </select>
+          <input class="inp" style="width:96px" placeholder="كوبون" value="${esc(S.coupon)}" oninput="S.coupon=this.value.trim()">
+        </div>
+      </div>
+      <div class="cart-b">
+        ${lines.length?lines.map(l=>`<div class="cart-line">
+          <span style="font-size:15px">${l.emoji}</span>
+          <div class="nm"><div class="b" style="font-size:11.8px">${l.name}</div><div class="tiny muted mono">${money(l.price)} × ${l.qty}</div></div>
+          <div class="qty"><button class="qbtn" onclick="chQty('${l.id}',-1)">−</button><b class="mono">${l.qty}</b><button class="qbtn" onclick="chQty('${l.id}',1)">+</button></div>
+          <b class="mono" style="width:62px;text-align:left">${fmt(l.price*l.qty)}</b>
+        </div>`).join('') : '<div class="muted center" style="padding:26px 10px">اضغط على أي صنف لإضافته</div>'}
+      </div>
+      <div class="cart-f">
+        <div class="sum"><span>الإجمالي قبل الخصم</span><b class="mono">${money(sub)}</b></div>
+        <div class="sum"><span>خصم الكوبون ${S.coupon?'(10%)':''}</span><b class="mono" style="color:#B42318">− ${money(disc)}</b></div>
+        <div class="sum"><span>ضريبة القيمة المضافة 14%</span><b class="mono">${money(tax)}</b></div>
+        <div class="sum tot"><span>الإجمالي</span><span class="mono">${money(total)}</span></div>
+        <div class="pay-row">
+          ${['كاش','فيزا','آجل'].map(p=>`<button class="pay ${S.pay===p?'on':''}" onclick="S.pay='${p}';render()">${p}</button>`).join('')}
+        </div>
+        <button class="btn wide pri" style="margin-top:8px" onclick="checkout(${total})">إتمام البيع — ${money(total)}</button>
+        <div class="tiny muted center" style="margin-top:6px">نقاط الولاء المكتسبة: ${Math.round(total/10)} نقطة · رصيد العميل بعد الفاتورة: ${money(cust.balance + (S.pay==='آجل'?total:0))}</div>
+      </div>
+    </div>
+  </div>`;
+};
+
+SC.invoices = () => {
+  const t = S.tab.invoices || 'all';
+  const filt = { all:()=>true, pending:i=>i.status==='بانتظار الموافقة', prep:i=>i.status==='جاهز للتحضير', way:i=>i.status==='مع المندوب'||i.status==='تم الشحن', ret:i=>i.status==='مرتجع جزئي' }[t];
+  const rows = DB.invoices.filter(filt);
+  return pageHead('المبيعات / الفواتير', 'فواتير البيع', 'كل فاتورة مربوطة بقناة بيع ومندوب ومنطقة وطريقة دفع',
+    `<button class="btn" onclick="toast('تم تصدير ٨ فواتير إلى Excel')">⬇ Excel</button>
+     <button class="btn pri" data-nav="pos">+ فاتورة جديدة</button>`)
+  + card(null, tabs([['all','كل الفواتير'],['pending','بانتظار الموافقة'],['prep','جاهزة للتحضير'],['way','مع المناديب'],['ret','مرتجعة']], t, 'invoices')
+    + `<div class="filters">
+        <select class="sel"><option>كل القنوات</option>${['المتجر','واتساب','تليجرام','فيسبوك','تيك توك'].map(c=>`<option>${c}</option>`).join('')}</select>
+        <select class="sel"><option>كل طرق الدفع</option><option>كاش</option><option>فيزا</option><option>آجل</option><option>مقسم</option></select>
+        <input class="inp" type="date" value="2026-12-22">
+        <input class="inp" placeholder="رقم الفاتورة أو العميل" style="width:180px">
+        <span class="pill n">${rows.length} فاتورة</span>
+      </div>`
+    + table(
+      [{h:'رقم الفاتورة'},{h:'العميل'},{h:'التاريخ'},{h:'القناة'},{h:'الدفع'},{h:'المنطقة / البوليصة'},{h:'الأصناف',num:true},{h:'الإجمالي',num:true},{h:'الحالة'},{h:''}],
+      rows.map(i=>[
+        `<b>${i.id}</b>`, i.cust, `<span class="muted mono">${i.date}</span>`, pill(i.channel,'n'),
+        i.pay==='آجل'?pill('آجل','y'):i.pay==='مقسم'?pill('مقسم','v'):pill(i.pay,'b'),
+        `${i.area}${i.waybill?`<div class="tiny muted">📦 ${i.waybill}</div>`:''}`,
+        fmt(i.items), `<b class="mono">${money(i.total)}</b>`, statusPill(i.status),
+        `<button class="btn sm" onclick="event.stopPropagation();invModal('${i.id}')">عرض</button>`
+      ]),
+      ));
+};
+
+SC.orders = () => {
+  return pageHead('المبيعات / طلبات البيع', 'طلبات البيع', 'طلب بيع بيتحول لفاتورة حقيقية بضغطة، وبيتحفظ أثر كل تحويل',
+    `<button class="btn pri" onclick="toast('تم إنشاء طلب بيع جديد SO-309')">+ طلب بيع</button>`)
+  + card('طلبات بانتظار التحويل', table(
+      [{h:'الطلب'},{h:'العميل'},{h:'التاريخ'},{h:'المسوق'},{h:'الإجمالي',num:true},{h:'الحالة'},{h:''}],
+      DB.orders.map(o=>[`<b>${o.id}</b>`, o.cust, `<span class="muted mono">${o.date}</span>`, o.marketer, `<b class="mono">${money(o.total)}</b>`, statusPill(o.status),
+        o.status==='تم التحويل' ? '<span class="tiny muted">تم — INV-1036</span>' : `<button class="btn sm pri" onclick="toast('تم تحويل ${o.id} إلى فاتورة بيع')">تحويل لفاتورة</button>`])
+    ))
+  + `<div class="grid g2">
+      ${card('من الطلب للفاتورة', `<div class="card-b">
+        <ul class="tl">
+          <li><div class="d">طلب بيع SO-307 — طلب أونلاين</div><div class="t">١٠:٤١ — جاي من المتجر الإلكتروني تلقائي</div></li>
+          <li><div class="d">مراجعة العميل والأسعار</div><div class="t">شريحة السعر اتطبقت: تجزئة</div></li>
+          <li><div class="d">اعتماد الموظف</div><div class="t">لو فيه خصم — بيروح للمشرف</div></li>
+          <li class="muted"><div class="d">تحويل لفاتورة</div><div class="t">بينزل للمخزن ويتحسب على المندوب</div></li>
+        </ul></div>`)}
+      ${card('ملاحظات', `<div class="card-b" style="display:grid;gap:8px">
+        <div class="note b">الطلب بيفضل محفوظ حتى لو العميل عدّل الكمية أو الأصناف قبل التحويل.</div>
+        <div class="note">كل تحويل بيسجل اسم الموظف والوقت في سجل الحركة.</div>
+      </div>`)}
+    </div>`;
+};
+
+SC.prep = () => {
+  const cols = [
+    {k:'بانتظار الموافقة', tone:'y', items:DB.prepQueue.filter(p=>p.status==='بانتظار الموافقة')},
+    {k:'جاهز للتحضير', tone:'b', items:DB.prepQueue.filter(p=>p.status==='جاهز للتحضير')},
+    {k:'جاري التجهيز', tone:'v', items:DB.prepQueue.filter(p=>p.status==='جاري التجهيز')}
+  ];
+  return pageHead('المبيعات / التحضير والمراجعة', 'التحضير والمراجعة', 'الفاتورة بعد الموافقة بتنزل هنا — تجهيز، مراجعة، وتسليم للمندوب',
+    `<button class="btn" onclick="toast('تم تحديث الشاشة')">🔄 تحديث</button>`)
+  + `<div class="grid g3">${cols.map(c=>`<div class="card" style="margin:0">
+      <div class="card-h"><h3>${c.k}</h3><span class="pill ${c.tone}">${c.items.length}</span></div>
+      <div class="card-b" style="display:grid;gap:9px">
+        ${c.items.length?c.items.map(p=>`<div style="border:1px solid var(--line);border-radius:10px;padding:10px">
+          <div class="flex"><b>${p.id}</b><span class="tiny muted right">${p.time}</span></div>
+          <div style="font-size:12px;margin:3px 0">${p.cust}</div>
+          <div class="tiny muted">${p.items} صنف · ${p.note}</div>
+          <div class="flex" style="margin-top:8px;gap:5px">
+            ${c.k==='بانتظار الموافقة'?`<button class="btn sm pri" onclick="toast('تم اعتماد الخصم — الفاتورة راحت للتحضير')">اعتماد</button>
+              <button class="btn sm danger" onclick="toast('تم رفض الخصم وإرجاع الفاتورة للمسوق')">رفض</button>`:''}
+            ${c.k==='جاهز للتحضير'?`<button class="btn sm pri" onclick="toast('تم بدء التجهيز وتسجيل اسم المُجهِّز')">بدء التجهيز</button>`:''}
+            ${c.k==='جاري التجهيز'?`<button class="btn sm pri" onclick="toast('تم التسليم للمندوب — الفاتورة مع المندوب')">تسليم للمندوب</button>`:''}
+          </div></div>`).join(''):'<div class="muted tiny center" style="padding:16px">مفيش فواتير</div>'}
+      </div></div>`).join('')}</div>`
+  + card('المراجعة قبل الخروج', `<div class="card-b"><div class="stat-row">
+      ${mini('أصناف مطلوبة', '٤١')}${mini('تم تجهيزها', '٣٤')}${mini('ناقص من المخزن', '٢')}
+      ${mini('متوسط زمن التجهيز', '١٢ د')}${mini('أوردرات متأخرة', '١')}
+    </div></div>`);
+};
+
+SC.returns = () => {
+  const t = S.tab.returns || 'ret';
+  return pageHead('المبيعات / المرتجعات', 'المرتجعات والاستبدال', 'مرتجع بيع أو فاتورة استبدال — بيرجع للمخزن ويتخصم من رصيد العميل',
+    `<button class="btn pri" onclick="retModal()">+ مرتجع جديد</button>`)
+  + card(null, tabs([['ret','مرتجع بيع'],['ex','فواتير الاستبدال']], t, 'returns')
+    + table(
+      [{h:'الرقم'},{h:'الفاتورة الأصلية'},{h:'العميل'},{h:'التاريخ'},{h:'النوع'},{h:'السبب'},{h:'القيمة',num:true},{h:'الحالة'}],
+      DB.returns.filter(r=> t==='ex' ? r.type==='فاتورة استبدال' : r.type!=='فاتورة استبدال')
+        .map(r=>[`<b>${r.id}</b>`, r.inv, r.cust, `<span class="muted mono">${r.date}</span>`, pill(r.type, r.type==='فاتورة استبدال'?'v':'y'), r.reason, money(r.total), statusPill(r.status)])
+    ))
+  + `<div class="grid g3">
+      ${card('قواعد المرتجع', `<div class="card-b" style="display:grid;gap:8px">
+        <div class="note">المرتجع بيرجع الكمية للمخزن تلقائي وبيتسجل في حركة الصنف.</div>
+        <div class="note y">لو الفاتورة آجل — المرتجع بيتخصم من رصيد العميل مباشرة.</div>
+      </div>`)}
+      ${card('إحصائية الشهر', `<div class="card-b"><div class="stat-row">
+        ${mini('مرتجعات', '٩٦٠ ج.م')}${mini('استبدال', '٦٤٠ ج.م')}${mini('نسبة المرتجع', '٠.٨٪')}</div></div>`)}
+      ${card('أسباب متكررة', `<div class="card-b">${[['تالف',46],['قرب صلاحية',28],['خطأ في الطلب',18],['أخرى',8]].map(([n,p])=>`
+        <div style="margin-bottom:8px"><div class="flex" style="justify-content:space-between;font-size:12px"><span>${n}</span><b>${p}%</b></div>${bar(p)}</div>`).join('')}</div>`)}
+    </div>`;
+};
+
+/* ---------- POS actions ---------- */
+function addToCart(id){
+  const line = S.cart.find(l=>l.id===id);
+  const p = DB.products.find(x=>x.id===id);
+  if(p.stock===0){ toast('الصنف نافد من المخزن — مش هينفع يتباع'); return; }
+  if(line) line.qty++; else S.cart.push({id, qty:1});
+  render();
+}
+function chQty(id, d){
+  const line = S.cart.find(l=>l.id===id);
+  if(!line) return;
+  line.qty += d;
+  if(line.qty<=0) S.cart = S.cart.filter(l=>l.id!==id);
+  render();
+}
+function checkout(total){
+  if(!S.cart.length){ toast('الفاتورة فاضية — ضيف أصناف الأول'); return; }
+  const cust = DB.customers.find(c=>c.id===S.cust);
+  const num = 'INV-1043';
+  openModal('تم إصدار الفاتورة ' + num, `
+    <div class="doc">
+      <div class="doc-h"><div><b>${DB.company}</b><div class="meta">${DB.branch}<br>الفاتورة: ${num} · ${new Date().toLocaleDateString('ar-EG')}</div></div>
+        <div class="meta" style="text-align:left">العميل: <b>${cust.name}</b><br>الشريحة: ${cust.tier}<br>القناة: ${S.channel}</div></div>
+      ${table([{h:'الصنف'},{h:'كمية',num:true},{h:'سعر',num:true},{h:'إجمالي',num:true}],
+        S.cart.map(l=>{const p=DB.products.find(x=>x.id===l.id);return [p.name, l.qty, money(p.price), money(p.price*l.qty)];}))}
+      <div style="margin-top:10px">
+        <div class="tot-line"><span>طريقة الدفع</span><b>${S.pay}</b></div>
+        <div class="tot-line"><span>نقاط الولاء</span><b>+${Math.round(total/10)} نقطة</b></div>
+        <div class="tot-line big"><span>الإجمالي</span><span>${money(total)}</span></div>
+      </div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button>
+     <button class="btn" onclick="toast('تم إرسال الفاتورة على واتساب العميل')">📲 إرسال واتساب</button>
+     <button class="btn pri" onclick="toast('تم طباعة الفاتورة على طابعة الكاشير')">🖨 طباعة</button>`, true);
+  S.cart = []; render();
+}
+
+function invModal(id){
+  const inv = DB.invoices.find(i=>i.id===id);
+  const cust = DB.customers.find(c=>c.name===inv.cust);
+  const sub = DB.invoiceLines.reduce((a,l)=>a+l.total,0);
+  const disc = 300, tax = Math.round((sub-disc)*0.14);
+  openModal('فاتورة بيع — ' + inv.id, `
+    <div class="doc">
+      <div class="doc-h">
+        <div><b>${DB.company}</b><div class="meta">${DB.branch}<br>${inv.id} · ${inv.date}<br>القناة: ${inv.channel} · اعتماد: ${inv.approved}</div></div>
+        <div class="meta" style="text-align:left">العميل: <b>${inv.cust}</b><br>${cust?cust.tier+' · '+cust.addr:inv.area}<br>الدفع: ${inv.pay}</div>
+      </div>
+      ${table([{h:'الصنف'},{h:'كمية',num:true},{h:'سعر',num:true},{h:'إجمالي',num:true}],
+        DB.invoiceLines.map(l=>[l.name, l.qty, money(l.price), money(l.total)]))}
+      <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div>
+          <div class="tot-line"><span>الإجمالي الفرعي</span><b>${money(sub)}</b></div>
+          <div class="tot-line"><span>خصم</span><b>− ${money(disc)}</b></div>
+          <div class="tot-line"><span>ضريبة 14%</span><b>${money(tax)}</b></div>
+          <div class="tot-line"><span>توصيل (${inv.area})</span><b>${money(inv.fee)}</b></div>
+          <div class="tot-line big"><span>الإجمالي</span><span>${money(sub-disc+tax+inv.fee)}</span></div>
+        </div>
+        <div>
+          <div class="note" style="margin-bottom:8px">${inv.waybill?`📦 بوليصة شركة الشحن: <b>${inv.waybill}</b>`:`🚚 توصيل داخلي — المندوب: <b>${inv.rep}</b>`}</div>
+          <div class="wa">فاتورة ${inv.id} بمبلغ ${money(inv.total)} جاهزة يا فندم، شكرًا لتعاملكم مع ${DB.company} 🌿</div>
+          <div class="tiny muted" style="margin-top:8px">الحالة: ${inv.status} · عدد الأصناف: ${inv.items}</div>
+        </div>
+      </div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button>
+     <button class="btn" onclick="toast('تم إرسال الفاتورة PDF على واتساب العميل')">📲 إرسال واتساب</button>
+     <button class="btn" onclick="toast('تم إنشاء مرتجع من الفاتورة ${inv.id}')">↩ مرتجع</button>
+     <button class="btn pri" onclick="toast('تم طباعة الفاتورة')">🖨 طباعة</button>`, true);
+}
+
+function retModal(){
+  openModal('مرتجع بيع جديد', `
+    <div class="grid g2">
+      <div><div class="field"><label class="f">الفاتورة الأصلية</label><select class="sel">${DB.invoices.map(i=>`<option>${i.id} — ${i.cust}</option>`).join('')}</select></div>
+        <div class="field"><label class="f">نوع الحركة</label><select class="sel"><option>مرتجع بيع</option><option>فاتورة استبدال</option></select></div>
+        <div class="field"><label class="f">السبب</label><select class="sel"><option>تالف</option><option>قرب انتهاء صلاحية</option><option>خطأ في الطلب</option><option>استبدال صنف</option></select></div>
+      </div>
+      <div><div class="field"><label class="f">الصنف</label><select class="sel">${DB.products.map(p=>`<option>${p.name}</option>`).join('')}</select></div>
+        <div class="field"><label class="f">الكمية</label><input class="inp" value="1"></div>
+        <div class="field"><label class="f">ترجع للمخزن؟</label><select class="sel"><option>نعم — مخزن رئيسي</option><option>لا — تالف</option></select></div>
+      </div>
+    </div>
+    <div class="note">هيتخصم من رصيد العميل تلقائيًا، والكمية هترجع للمخزن وتظهر في حركة الصنف.</div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="closeModal();toast('تم تسجيل المرتجع RT-119')">حفظ المرتجع</button>`);
+}
+
+</script>
+<script>
+/* Screens part 2: purchases, products, stock, expenses, finance, vouchers */
+
+SC.po = () => pageHead('المشتريات / أوامر الشراء', 'أوامر الشراء', 'أمر شراء للمورد، ومتابعة التوريد الكامل أو الجزئي',
+    `<button class="btn pri" onclick="toast('تم إنشاء أمر شراء PO-513')">+ أمر شراء</button>`)
+  + card(null, table(
+    [{h:'الأمر'},{h:'المورد'},{h:'التاريخ'},{h:'الأصناف',num:true},{h:'الإجمالي',num:true},{h:'الحالة'},{h:''}],
+    DB.purchaseOrders.map(p=>[`<b>${p.id}</b>`, p.sup, `<span class="muted mono">${p.date}</span>`, fmt(p.items), `<b class="mono">${money(p.total)}</b>`,
+      statusPill(p.status), `<button class="btn sm" onclick="toast('تم فتح أمر الشراء ${p.id}')">عرض</button>`])));
+
+SC.pinv = () => {
+  const t = S.tab.pinv || 'list';
+  return pageHead('المشتريات / فواتير المشتريات', 'فواتير المشتريات', 'خصم أو بونص من المورد، وتوزيع تكاليف الشحن على الأصناف',
+    `<button class="btn pri" onclick="toast('تم إنشاء فاتورة مشتريات PI-903')">+ فاتورة مشتريات</button>`)
+  + card(null, tabs([['list','الفواتير'],['landed','توزيع التكاليف'],['disc','الخصم والبونص']], t, 'pinv')
+    + (t==='list' ? table(
+        [{h:'الفاتورة'},{h:'المورد'},{h:'التاريخ'},{h:'الإجمالي',num:true},{h:'خصم',num:true},{h:'بونص'},{h:'تكاليف موزعة',num:true},{h:'الحالة'}],
+        DB.purchaseInvoices.map(p=>[`<b>${p.id}</b>`, p.sup, `<span class="muted mono">${p.date}</span>`, money(p.total), money(p.disc), p.bonus, money(p.landed), statusPill(p.status)]))
+      : t==='landed' ? `<div class="filters"><span class="pill b">فاتورة PI-902 — شركة النيل للأرز</span>
+          <span class="tiny muted">تكاليف النقل والتحميل ١٬٤٥٠ ج.م بتتوزع على الأصناف بنسبة قيمتها</span></div>`
+        + table(
+          [{h:'الصنف'},{h:'الكمية',num:true},{h:'سعر الشراء',num:true},{h:'الإجمالي',num:true},{h:'نصيبه من التكاليف',num:true},{h:'تكلفة الوحدة النهائية',num:true}],
+          DB.landedLines.map(l=>[l.name, fmt(l.qty), money(l.price), money(l.total), money(l.share), `<b class="mono">${l.unitCost.toFixed(2)} ج.م</b>`]))
+        + `<div class="tfoot"><span>إجمالي التكاليف الموزعة: <b>1,450 ج.م</b></span><span class="sp"><button class="btn sm" onclick="toast('تم تطبيق التكلفة على المخزون')">تطبيق على المخزون</button></span></div>`
+      : `<div class="card-b"><div class="grid g2">
+          <div><label class="f">خصم المورد على الفاتورة</label><input class="inp" value="2,000 ج.م">
+            <div class="tiny muted" style="margin-top:5px">الخصم بيتوزع على الأصناف ويقلل تكلفة الوحدة.</div></div>
+          <div><label class="f">بونص (كميات مجانية)</label><input class="inp" value="٥ شكاير أرز">
+            <div class="tiny muted" style="margin-top:5px">البونص بيدخل المخزون بتكلفة صفر وبيزود الربح.</div></div>
+        </div>
+        <div class="note" style="margin-top:10px">مثال: لو الفاتورة ٧٨٬٠٠٠ ج.م وفيها ٥ شكاير بونص — تكلفة الشيكارة الفعلية بتنزل من ٢٦ ج.م لـ ٢٤.٨ ج.م.</div></div>`));
+};
+
+SC.pret = () => pageHead('المشتريات / مردودات المشتريات', 'مردودات المشتريات', 'مرتجع للمورد بيتخصم من رصيده وبيخرج من المخزون',
+    `<button class="btn pri" onclick="toast('تم إنشاء مردود مشتريات PR-78')">+ مردود</button>`)
+  + card(null, table(
+    [{h:'الرقم'},{h:'المورد'},{h:'التاريخ'},{h:'القيمة',num:true},{h:'السبب'},{h:'الحالة'}],
+    DB.purchaseReturns.map(r=>[`<b>${r.id}</b>`, r.sup, `<span class="muted mono">${r.date}</span>`, money(r.total), r.reason, statusPill(r.status)])));
+
+SC.products = () => {
+  const t = S.tab.products || 'list';
+  return pageHead('المنتجات', 'المنتجات والأصناف', 'شجرة أقسام، مجموعات، شرائح أسعار، مصنّعين وصور',
+    `<button class="btn" onclick="toast('تم تصدير قائمة الأصناف')">⬇ تصدير</button>
+     <button class="btn pri" onclick="toast('تم فتح شاشة إضافة صنف جديد')">+ صنف جديد</button>`)
+  + card(null, tabs([['list','كل الأصناف'],['bundle','المجموعات'],['tiers','شرائح الأسعار'],['tree','شجرة الأقسام'],['mfr','المصنّعون']], t, 'products')
+    + (t==='list' ? `<div class="filters"><select class="sel"><option>كل الأقسام</option>${DB.categories.map(c=>`<option>${c.name}</option>`).join('')}</select>
+        <select class="sel"><option>كل المصنّعين</option>${[...new Set(DB.products.map(p=>p.mfr))].map(m=>`<option>${m}</option>`).join('')}</select>
+        <input class="inp" placeholder="بحث بالاسم أو SKU" style="width:180px"><span class="pill n">${DB.products.length} صنف</span></div>`
+      + table(
+        [{h:'الصنف'},{h:'SKU'},{h:'القسم'},{h:'المصنّع'},{h:'الوحدة'},{h:'سعر البيع',num:true},{h:'التكلفة',num:true},{h:'المخزون',num:true},{h:''}],
+        DB.products.map(p=>[`<span style="font-size:14px">${p.emoji}</span> <b>${p.name}</b>`, `<span class="muted mono">${p.sku}</span>`, p.cat, `<span class="muted">${p.mfr}</span>`, p.unit,
+          money(p.price), `<span class="muted mono">${money(p.cost)}</span>`,
+          p.stock===0?pill('نافد','r'):p.stock<15?pill(p.stock+' متبقي','y'):fmt(p.stock),
+          `<button class="btn sm" onclick="prodModal('${p.id}')">تفاصيل</button>`]))
+      : t==='bundle' ? `<div class="card-b">
+          <div class="note" style="margin-bottom:10px">المجموعة بتتباع كمنتج واحد بسعر واحد، وفي نفس الوقت كل صنف جواها ليه مخزونه وسعره وبيتباع لوحده.</div>
+          <div class="grid g2">
+            <div style="border:1px solid var(--line);border-radius:11px;padding:12px">
+              <div class="flex"><span style="font-size:20px">🎁</span><b>باكو رمضان — BD-1015</b><span class="pill g right">${money(520)}</span></div>
+              <div class="tiny muted" style="margin:6px 0">مجموعة ٥ أصناف · مخزون ٤٠ باكو · تكلفة ٤٢٠ ج.م</div>
+              ${table([{h:'الصنف'},{h:'الكمية'},{h:'سعر لوحده',num:true}],
+                [['أرز مصري فاخر ١ كجم',2,money(32)],['سكر ناعم ١ كجم',1,money(28)],['زيت عافية ١ لتر',1,money(78)],['مكرونة إيطاليانو ٤٠٠ جم',2,money(18)],['شاي العروسة ١٠٠ فتلة',1,money(62)]])}
+              <div class="tiny" style="margin-top:6px">لو اتباعوا لوحدهم: <b>268 ج.م</b> — سعر المجموعة أعلى لأن فيها تغليف هدية.</div>
+            </div>
+            <div style="border:1px solid var(--line);border-radius:11px;padding:12px">
+              <div class="b">إزاي بيتحسب المخزون؟</div>
+              <ul class="tl" style="margin-top:8px">
+                <li><div class="d">بيع المجموعة</div><div class="t">بيخصم كل صنف من مخزونه حسب كميته</div></li>
+                <li><div class="d">بيع صنف لوحده</div><div class="t">بيخصم من مخزون الصنف نفسه</div></li>
+                <li class="muted"><div class="d">إضافة مجموعة جديدة</div><div class="t">تختار الأصناف والكميات والسعر</div></li>
+              </ul>
+            </div>
+          </div></div>`
+      : t==='tiers' ? `<div class="filters"><span class="pill b">شرائح الأسعار حسب الكمية المشتراة</span></div>`
+        + table([{h:'الصنف'},{h:'من ١',num:true},{h:'من ١٢',num:true},{h:'من ٤٨',num:true},{h:'سعر التجزئة',num:true}],
+          DB.products.slice(0,8).map(p=>[p.name,
+            ...([0,1,2].map(i=> p.tiers[i] ? money(p.tiers[i].price) : '<span class="muted">—</span>')), money(p.price)]))
+        + `<div class="tfoot"><span>الشريحة بتتطبق تلقائي في نقطة البيع حسب الكمية و شريحة العميل</span></div>`
+      : t==='tree' ? `<div class="card-b" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div><div class="b" style="margin-bottom:8px">شجرة أقسام المنتجات</div>
+            <ul class="tree">${DB.categories.map(c=>`<li><div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div>
+              ${c.kids.length?`<div class="ch">${c.kids.map(k=>`<div class="node"><span class="tw">•</span>${k.name}<span class="cnt">${k.cnt}</span></div>`).join('')}</div>`:''}</li>`).join('')}</ul>
+            <button class="btn sm" style="margin-top:8px" onclick="toast('تم فتح نافذة قسم جديد')">+ قسم</button></div>
+          <div><div class="b" style="margin-bottom:8px">المصنّعون</div>
+            ${table([{h:'المصنّع'},{h:'عدد الأصناف',num:true}],
+              [...new Set(DB.products.map(p=>p.mfr))].map(m=>[m, DB.products.filter(p=>p.mfr===m).length]))}
+          </div></div>`
+      : `<div class="card-b"><div class="grid g2"><div>
+            <div class="b" style="margin-bottom:8px">صور الأصناف</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+              ${DB.products.slice(0,8).map(p=>`<div style="border:1px solid var(--line);border-radius:9px;text-align:center;padding:8px 4px">
+                <div style="font-size:24px">${p.emoji}</div><div class="tiny" style="line-height:1.3">${p.name.split(' ').slice(0,2).join(' ')}</div></div>`).join('')}
+            </div><div class="tiny muted" style="margin-top:8px">الصورة بتظهر في نقطة البيع والمتجر الإلكتروني.</div>
+          </div><div>
+            <div class="b" style="margin-bottom:8px">بيانات الصنف</div>
+            ${table([{h:'البيان'},{h:'القيمة'}],[
+              ['SKU / الباركود','RC-1001 / 6221031'],
+              ['الوحدة','كيس / كرتونة'],
+              ['الحد الأدنى للطلب','١'],
+              ['متابعة الصلاحية','مفعلة'],
+              ['ضريبة','14%']])}
+          </div></div></div>`));
+};
+
+SC.stock = () => {
+  const t = S.tab.stock || 'bal';
+  const low = DB.products.filter(p=>p.stock>0 && p.stock<15);
+  const out = DB.products.filter(p=>p.stock===0);
+  const dead = [DB.products[11], DB.products[13], DB.products[10]];
+  return pageHead('المخزون', 'المخزون والجرد', 'أرصدة المخازن والفروع، جرد كامل وجزئي، تحويلات وتسويات',
+    `<button class="btn" onclick="toast('تم فتح شاشة تحويل بين المخازن')">⇄ تحويل</button>
+     <button class="btn pri" onclick="toast('تم بدء جرد جديد CNT-89')">+ جرد جديد</button>`)
+  + card(null, tabs([['bal','أرصدة المخازن'],['count','جرد كامل'],['partial','جرد جزئي'],['low','قارب النفاد'],['out','نافد'],['dead','أصناف راكدة'],['adj','تسويات'],['trans','تحويلات']], t, 'stock')
+    + (t==='bal' ? table(
+        [{h:'الصنف'},{h:'المخزن الرئيسي',num:true},{h:'فرع الجيزة',num:true},{h:'فرع الإسكندرية',num:true},{h:'فرع المنصورة',num:true},{h:'الإجمالي',num:true},{h:'قيمة التكلفة',num:true}],
+        DB.products.map((p,i)=>{const a=p.stock,b=Math.round(p.stock*0.3),c=Math.round(p.stock*0.18),d=Math.round(p.stock*0.12);
+          return [p.name, fmt(a), fmt(b), fmt(c), fmt(d), `<b>${fmt(a+b+c+d)}</b>`, money((a+b+c+d)*p.cost)];}))
+      : t==='count' ? `<div class="filters"><span class="pill b">جرد كامل — المخزن الرئيسي</span><span class="tiny muted">اكتب الكمية الفعلية والنظام هيحسب الفرق</span>
+          <span class="right"><button class="btn sm pri" onclick="toast('تم اعتماد الجرد وتسوية الفروق في المخزون')">اعتماد الجرد</button></span></div>`
+        + table([{h:'الصنف'},{h:'كمية النظام',num:true},{h:'الكمية الفعلية',num:true},{h:'الفرق',num:true}],
+          DB.products.slice(0,8).map((p,i)=>[p.name, fmt(p.stock),
+            `<input class="inp" style="width:82px" value="${p.stock + (i%3===0?-2:0)}" oninput="calcDiff(this,${p.stock})">`,
+            `<span class="diff mono" data-base="${p.stock}">${i%3===0?'−2':'0'}</span>`]))
+        + `<div class="tfoot"><span>٣ فروق · عجز ٢ صنف · زيادة ٠</span><span class="sp"><button class="btn sm" onclick="toast('تم حفظ الجرد كمسودة')">حفظ مسودة</button></span></div>`
+      : t==='partial' ? `<div class="card-b"><div class="grid g3">
+            <div><label class="f">نوع الجرد</label><select class="sel"><option>جرد جزئي حسب القسم</option><option>جرد جزئي حسب المورد</option><option>جرد بالباركود</option></select></div>
+            <div><label class="f">القسم</label><select class="sel">${DB.categories.map(c=>`<option>${c.name}</option>`).join('')}</select></div>
+            <div><label class="f">المخزن</label><select class="sel">${DB.stock.warehouses.map(w=>`<option>${w}</option>`).join('')}</select></div>
+          </div>
+          <div class="note" style="margin-top:10px">الجرد الجزئي بيقفل الأصناف المختارة بس، وبيسمح بالبيع باقي الأصناف أثناء الجرد.</div>
+          <button class="btn pri" style="margin-top:10px" onclick="toast('تم فتح ورقة جرد جزئي — ألبان')">بدء الجرد الجزئي</button></div>`
+        + table([{h:'الورقة'},{h:'المخزن'},{h:'النوع'},{h:'التاريخ'},{h:'أصناف',num:true},{h:'الفرق'},{h:'الحالة'}],
+          DB.countSheets.map(c=>[`<b>${c.id}</b>`, c.wh, c.type, `<span class="muted mono">${c.date}</span>`, fmt(c.items), c.diff, statusPill(c.status)]))
+      : t==='low' ? table([{h:'الصنف'},{h:'المتبقي',num:true},{h:'حد الطلب',num:true},{h:'المورد'},{h:''}],
+          low.map(p=>[p.name, pill(p.stock+' '+p.unit,'y'), '15', p.supplier, `<button class="btn sm" onclick="toast('تم إنشاء أمر شراء لـ ${p.name}')">طلب توريد</button>`]))
+      : t==='out' ? table([{h:'الصنف'},{h:'آخر حركة'},{h:'المورد'},{h:'الطلب المعلق',num:true},{h:''}],
+          out.map(p=>[p.name, '2026-12-20', p.supplier, '٠', `<button class="btn sm pri" onclick="toast('تم إنشاء أمر شراء عاجل لـ ${p.name}')">طلب توريد</button>`]))
+      : t==='dead' ? `<div class="note y" style="margin:12px">أصناف مفيش عليها حركة من ٤٥ يوم — بتحجز فلوس في المخزن.</div>`
+        + table([{h:'الصنف'},{h:'المخزون',num:true},{h:'قيمة محتجزة',num:true},{h:'آخر بيع'},{h:'أيام بدون حركة',num:true}],
+          dead.map((p,i)=>[p.name, fmt(p.stock), money(p.stock*p.cost), '2026-11-0'+(i+2), fmt(45+i*9)]))
+      : t==='adj' ? table([{h:'الرقم'},{h:'الصنف'},{h:'نوع التسوية'},{h:'الكمية',num:true},{h:'السبب'},{h:'بواسطة'},{h:'التاريخ'}],
+          [['ADJ-51','أرز مصري فاخر ١ كجم','زيادة','+٤','خطأ استلام','سيد','2026-12-20'],
+           ['ADJ-50','تونة سيوة ١٤٠ جم','عجز','−٢','تالف','سيد','2026-12-19'],
+           ['ADJ-49','لبن جهينة ١ لتر','عجز','−٦','انتهاء صلاحية','هدى','2026-12-18']])
+      : table([{h:'التحويل'},{h:'من'},{h:'إلى'},{h:'أصناف',num:true},{h:'كمية',num:true},{h:'التاريخ'},{h:'الحالة'},{h:''}],
+          DB.transfers.map(tr=>[`<b>${tr.id}</b>`, tr.from, tr.to, fmt(tr.items), fmt(tr.qty), `<span class="muted mono">${tr.date}</span>`, statusPill(tr.status),
+            tr.status==='بانتظار الموافقة'?`<button class="btn sm pri" onclick="toast('تم اعتماد التحويل ${tr.id}')">اعتماد</button>`:'<span class="tiny muted">تم</span>']))
+    ));
+};
+
+SC.expenses = () => pageHead('المالية / المصروفات', 'المصروفات', 'بند مصروف بشجرة أقسام، ومصروف مربوط بفاتورة بيع أو شراء',
+    `<button class="btn pri" onclick="expModal()">+ مصروف</button>`)
+  + `<div class="grid g4">
+      ${kpi({label:'مصروفات ديسمبر', value:money(27900), foot:'٤ بنود', icon:'🧾', bg:'#FDECEA', fg:'#B42318'})}
+      ${kpi({label:'أكبر بند', value:'إيجار', foot:money(18000)+' — ٦٤٪', icon:'🏬', bg:'#FDF3E3', fg:'#B45309'})}
+      ${kpi({label:'مصروفات مربوطة بفواتير', value:money(3100), foot:'نقل وشحن — INV-1036', icon:'🔗', bg:'#E8EEFE', fg:'#1D4ED8'})}
+      ${kpi({label:'مقارنة بنوفمبر', value:'▲ ٨٪', foot:'زيادة ٢٠٦٠ ج.م', icon:'📈', bg:'#E7F4ED', fg:'#0E7C4A'})}
+    </div>`
+  + `<div class="grid g23" style="margin-top:12px">
+      ${card('المصروفات', table(
+        [{h:'الرقم'},{h:'البند'},{h:'الوصف'},{h:'مربوط بـ'},{h:'التاريخ'},{h:'المبلغ',num:true}],
+        DB.expenses.map(e=>[`<b>${e.id}</b>`, `${e.cat} / ${e.sub}`, e.desc, e.link==='—'?'<span class="muted">—</span>':pill(e.link,'b'), `<span class="muted mono">${e.date}</span>`, `<b class="mono">${money(e.amount)}</b>`])))}
+      ${card('شجرة بنود المصروف', `<div class="card-b"><ul class="tree">${DB.expenseCats.map(c=>`<li>
+        <div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div>
+        <div class="ch">${c.kids.map(k=>`<div class="node"><span class="tw">•</span>${k.name}<span class="cnt">${k.cnt}</span></div>`).join('')}</div></li>`).join('')}</ul>
+        <button class="btn sm" style="margin-top:8px" onclick="toast('تم فتح نافذة بند مصروف جديد')">+ بند</button></div>`)}
+    </div>`;
+
+SC.finance = () => pageHead('المالية / الخزائن', 'الخزائن والخزائن الفرعية', 'كل خزنة وحركتها ورصيدها، ومين المسؤول عنها',
+    `<button class="btn" onclick="toast('تم فتح شاشة تحويل بين الخزائن')">⇄ تحويل بين خزنتين</button>
+     <button class="btn pri" onclick="toast('تم إنشاء خزنة جديدة')">+ خزنة</button>`)
+  + `<div class="grid g4">${DB.boxes.map(b=>kpi({label:b.name, value:money(b.balance), foot:`${b.type} · المسؤول: ${b.keeper}`, icon:b.type==='خزنة'?'🔐':'💵', bg:'#E7F4ED', fg:'#0E7C4A'}))}</div>`
+  + `<div class="grid g23" style="margin-top:12px">
+      ${card('حركة الخزائن النهاردة', table(
+        [{h:'الخزنة'},{h:'وارد',num:true},{h:'صادر',num:true},{h:'الرصيد',num:true},{h:'آخر حركة'}],
+        DB.boxes.map(b=>[b.name, money(Math.round(b.balance*0.18)), money(Math.round(b.balance*0.11)), `<b class="mono">${money(b.balance)}</b>`, 'اليوم ١١:٤٢'])))}
+      ${card('شجرة الخزائن', `<div class="card-b"><ul class="tree">${DB.boxCats.map(c=>`<li><div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div></li>`).join('')}</ul>
+        <div class="hr-sep"></div>
+        <div class="b" style="font-size:12px;margin-bottom:6px">إجمالي النقدية</div>
+        <div style="font-size:22px;font-weight:800">${money(DB.boxes.reduce((a,b)=>a+b.balance,0))}</div>
+        <div class="tiny muted">منها عهدة مناديب ${money(9700)}</div></div>`)}
+    </div>`;
+
+SC.vouchers = () => {
+  const t = S.tab.vouchers || 'all';
+  return pageHead('المالية / السندات', 'سندات القبض والصرف', 'سند قبض من عميل أو سند صرف لمورد أو مصروف — كل سند على خزنة',
+    `<button class="btn" onclick="voucherModal('صرف')">− سند صرف</button>
+     <button class="btn pri" onclick="voucherModal('قبض')">+ سند قبض</button>`)
+  + card(null, tabs([['all','كل السندات'],['in','قبض'],['out','صرف']], t, 'vouchers')
+    + table([{h:'الرقم'},{h:'النوع'},{h:'الطرف'},{h:'الخزنة'},{h:'التاريخ'},{h:'بواسطة'},{h:'المبلغ',num:true},{h:''}],
+      DB.vouchers.filter(v=>t==='all'||(t==='in'?v.type==='قبض':v.type==='صرف')).map(v=>[
+        `<b>${v.id}</b>`, pill(v.type, v.type==='قبض'?'g':'y'), v.party, v.box, `<span class="muted mono">${v.date}</span>`, v.by,
+        `<b class="mono" style="color:${v.type==='قبض'?'#0E7C4A':'#B42318'}">${v.type==='قبض'?'+':'−'} ${money(v.amount)}</b>`,
+        `<button class="btn sm" onclick="toast('تم طباعة السند ${v.id}')">🖨</button>`])));
+};
+
+/* ---------- modals ---------- */
+function prodModal(id){
+  const p = DB.products.find(x=>x.id===id);
+  openModal('تفاصيل الصنف — ' + p.name, `
+    <div class="grid g2">
+      <div>
+        <div class="flex" style="gap:12px;margin-bottom:10px"><div style="font-size:40px">${p.emoji}</div>
+          <div><div class="b" style="font-size:15px">${p.name}</div><div class="tiny muted">${p.sku} · ${p.cat} · ${p.mfr}</div></div></div>
+        ${table([{h:'البيان'},{h:'القيمة'}],[['سعر البيع',money(p.price)],['التكلفة',money(p.cost)],['هامش الربح',Math.round((p.price-p.cost)/p.price*100)+'%'],['المخزون',p.stock+' '+p.unit],['المورد',p.supplier]])}
+      </div>
+      <div>
+        <div class="b" style="font-size:12.5px;margin-bottom:6px">شرائح الأسعار</div>
+        ${table([{h:'من كمية'},{h:'السعر',num:true}], p.tiers.map(t=>[fmt(t.min), money(t.price)]))}
+        ${p.bundle?`<div class="note" style="margin-top:10px">مجموعة مكوّنة من: ${p.bundle.map(b=>DB.products.find(x=>x.id===b).name).join(' + ')}</div>`:''}
+      </div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn" onclick="toast('تم فتح تعديل الصنف')">تعديل</button>`, true);
+}
+function expModal(){
+  openModal('مصروف جديد', `
+    <div class="grid g2">
+      <div><div class="field"><label class="f">بند المصروف</label><select class="sel"><option>تشغيل / إيجار</option><option>تشغيل / كهرباء</option><option>تسويق / إعلانات</option><option>نقل وشحن / بنزين</option></select></div>
+        <div class="field"><label class="f">المبلغ</label><input class="inp" placeholder="0.00"></div></div>
+      <div><div class="field"><label class="f">مربوط بفاتورة (اختياري)</label><select class="sel"><option>بدون</option>${DB.invoices.map(i=>`<option>${i.id}</option>`).join('')}</select></div>
+        <div class="field"><label class="f">التاريخ</label><input class="inp" type="date" value="2026-12-22"></div></div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="closeModal();toast('تم حفظ المصروف EXP-331')">حفظ</button>`);
+}
+function voucherModal(type){
+  openModal('سند ' + type, `
+    <div class="grid g2">
+      <div><div class="field"><label class="f">الطرف</label><select class="sel">${(type==='قبض'?DB.customers:DB.suppliers).map(c=>`<option>${c.name}</option>`).join('')}</select></div>
+        <div class="field"><label class="f">الخزنة</label><select class="sel">${DB.boxes.map(b=>`<option>${b.name}</option>`).join('')}</select></div></div>
+      <div><div class="field"><label class="f">المبلغ</label><input class="inp" placeholder="0.00"></div>
+        <div class="field"><label class="f">البيان</label><input class="inp" placeholder="دفعة تحت الحساب"></div></div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="closeModal();toast('تم حفظ السند وتحديث رصيد الخزنة')">حفظ وطباعة</button>`);
+}
+function calcDiff(el, base){
+  const v = Number(el.value.replace(/[^\d.-]/g,''))||0;
+  const d = v - base;
+  const span = el.parentElement.querySelector('.diff');
+  if(span){ span.textContent = d===0?'0':(d>0?'+'+d:'−'+Math.abs(d)); span.style.color = d===0?'#6C7D74':(d>0?'#0E7C4A':'#B42318'); }
+}
+
+</script>
+<script>
+/* Screens part 3: customers, suppliers, loyalty, offers, coupons, marketers, HR, delivery, shipping, geo, support, settings, users, reports, store, portals */
+
+SC.customers = () => {
+  const t = S.tab.customers || 'list';
+  const c = DB.customers[0];
+  return pageHead('العملاء', 'العملاء', 'حد ائتمان، شريحة سعر، شجرة أقسام، كشف حساب وحركة، ومحمول وعنوان لكل عميل',
+    `<button class="btn" onclick="toast('تم تصدير كشف أرصدة العملاء')">⬇ كشف أرصدة</button>
+     <button class="btn pri" onclick="toast('تم فتح شاشة عميل جديد')">+ عميل</button>`)
+  + card(null, tabs([['list','العملاء'],['tree','شجرة الأقسام'],['acc','كشف حساب عميل']], t, 'customers')
+    + (t==='list' ? `<div class="filters"><select class="sel"><option>كل التصنيفات</option>${DB.customerCats.map(c=>`<option>${c.name}</option>`).join('')}</select>
+        <select class="sel"><option>كل الشرائح</option><option>جملة</option><option>نصف جملة</option><option>تجزئة</option></select>
+        <input class="inp" placeholder="بحث باسم العميل أو المحمول" style="width:200px"></div>`
+      + table([{h:'العميل'},{h:'التصنيف'},{h:'شريحة السعر'},{h:'حد الائتمان',num:true},{h:'الرصيد',num:true},{h:'الاستهلاك'},{h:'المسوق'},{h:''}],
+        DB.customers.map(cu=>[`<b>${cu.name}</b><div class="tiny muted">${cu.phones[0]}</div>`, cu.cat, pill(cu.tier, cu.tier==='جملة'?'g':cu.tier==='نصف جملة'?'b':'n'),
+          cu.allowCredit?money(cu.credit):pill('بدون آجل','r'),
+          `<b class="mono" style="color:${cu.balance>0?'#B42318':'#6C7D74'}">${money(cu.balance)}</b>`,
+          cu.credit?bar(Math.round(cu.balance/cu.credit*100), cu.balance/cu.credit>0.75?'r':''):'<span class="tiny muted">—</span>',
+          cu.marketer, `<button class="btn sm" onclick="custModal('${cu.id}')">ملف</button>`]))
+      : t==='tree' ? `<div class="card-b"><div class="grid g2"><div>
+          <div class="b" style="margin-bottom:8px">شجرة تصنيفات العملاء</div>
+          <ul class="tree">${DB.customerCats.map(c=>`<li><div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div>
+            ${c.kids.length?`<div class="ch">${c.kids.map(k=>`<div class="node"><span class="tw">•</span>${k.name}<span class="cnt">${k.cnt}</span></div>`).join('')}</div>`:''}</li>`).join('')}</ul></div>
+          <div><div class="b" style="margin-bottom:8px">إعدادات التصنيف</div>
+            <div class="note">كل تصنيف بيحدد شريحة السعر الافتراضية وحد الائتمان وسماح الآجل والمسوق المسؤول.</div>
+            <div class="hr-sep"></div>
+            ${table([{h:'التصنيف'},{h:'شريحة السعر'},{h:'حد ائتمان افتراضي',num:true}],[
+              ['سوبر ماركت','جملة',money(150000)],['بقالة','نصف جملة',money(30000)],['هايبر ماركت','جملة',money(300000)],['موزع','جملة',money(500000)]])}</div>
+        </div></div>`
+      : `<div class="card-b">
+          <div class="flex" style="gap:12px;margin-bottom:12px">
+            <div class="avatar" style="width:40px;height:40px;font-size:13px">أ</div>
+            <div><div class="b" style="font-size:15px">${c.name}</div><div class="tiny muted">${c.cat} · ${c.tier} · ${c.addr}</div></div>
+            <div class="right stat-row">
+              ${mini('حد الائتمان', money(c.credit))}${mini('الرصيد', money(c.balance))}${mini('المتاح', money(c.credit-c.balance))}
+            </div>
+          </div>
+          ${table([{h:'التاريخ'},{h:'الحركة'},{h:'مدين',num:true},{h:'دائن',num:true},{h:'الرصيد',num:true}],[
+            ['2026-12-22','فاتورة بيع INV-1042',money(8640),'—',money(42800)],
+            ['2026-12-20','سند قبض RC-609','—',money(5000),money(34160)],
+            ['2026-12-18','فاتورة بيع INV-1021',money(12400),'—',money(39160)],
+            ['2026-12-15','مرتجع بيع RT-112','—',money(640),money(26760)]])}
+          <div class="flex" style="margin-top:10px;gap:6px">
+            <button class="btn sm pri" onclick="voucherModal('قبض')">+ سند قبض</button>
+            <button class="btn sm" onclick="toast('تم فتح كشف الحساب PDF')">🖨 كشف حساب</button>
+            <button class="btn sm" onclick="toast('تم إرسال كشف الحساب على واتساب')">📲 واتساب</button>
+          </div></div>`));
+};
+
+SC.suppliers = () => pageHead('الموردون', 'الموردون', 'أرصدة الموردين وحركتهم وأصنافهم المفضلة وأسعارها',
+    `<button class="btn pri" onclick="toast('تم فتح شاشة مورد جديد')">+ مورد</button>`)
+  + `<div class="grid g23">
+      ${card('الموردون وأرصدتهم', table(
+        [{h:'المورد'},{h:'التصنيف'},{h:'شروط السداد'},{h:'أصناف',num:true},{h:'الرصيد',num:true},{h:''}],
+        DB.suppliers.map(s=>[`<b>${s.name}</b><div class="tiny muted">${s.phones[0]}</div>`, s.cat, s.terms, fmt(s.items),
+          `<b class="mono" style="color:${s.balance>0?'#B42318':'#0E7C4A'}">${money(s.balance)}</b>`,
+          `<button class="btn sm" onclick="supModal('${s.id}')">ملف</button>`])))}
+      ${card('شجرة تصنيف الموردين', `<div class="card-b"><ul class="tree">${DB.supplierCats.map(c=>`<li><div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div></li>`).join('')}</ul>
+        <div class="hr-sep"></div>
+        <div class="b" style="font-size:12px">إجمالي المستحق للموردين</div>
+        <div style="font-size:22px;font-weight:800">${money(DB.suppliers.reduce((a,s)=>a+s.balance,0))}</div>
+        <div class="tiny muted">منها ١١٢٬٤٠٠ ج.م مستحقة خلال ٤٥ يوم</div></div>`)}
+    </div>`;
+
+SC.loyalty = () => pageHead('التسويق / نقاط الولاء', 'نقاط الولاء', 'نقاط بتتجمع مع كل فاتورة وبتتحول لخصم أو هدية',
+    `<button class="btn pri" onclick="toast('تم فتح إعدادات برنامج الولاء')">⚙ إعدادات البرنامج</button>`)
+  + `<div class="grid g4">
+      ${kpi({label:'أعضاء البرنامج', value:'١٢٤', foot:'٨٦ نشط هذا الشهر', icon:'⭐'})}
+      ${kpi({label:'نقاط مستحقة', value:'٢١٬٨٧٠', foot:'بقيمة '+money(1093), icon:'🎯', bg:'#FDF3E3', fg:'#B45309'})}
+      ${kpi({label:'نقاط اتحولت لخصم', value:'٦٬٤٢٠', foot:'هذا الشهر', icon:'🔁', bg:'#E8EEFE', fg:'#1D4ED8'})}
+      ${kpi({label:'قيمة الفاتورة بالنقاط', value:'١٠ ج.م', foot:'= ١ نقطة', icon:'💡', bg:'#F1EAFE', fg:'#6D28D9'})}
+    </div>`
+  + card('أرصدة نقاط العملاء', table(
+    [{h:'العميل'},{h:'المستوى'},{h:'النقاط',num:true},{h:'قيمتها',num:true},{h:'آخر حركة'},{h:''}],
+    DB.loyalty.map(l=>[`<b>${l.cust}</b>`, pill(l.tier, l.tier==='بلاتيني'?'v':l.tier==='ذهبي'?'d':'n'), fmt(l.points), money(l.value), l.last,
+      `<button class="btn sm" onclick="toast('تم تحويل النقاط لرصيد العميل')">تحويل لخصم</button>`])));
+
+SC.offers = () => pageHead('التسويق / العروض', 'العروض', 'عرض بكمية أو نسبة أو هدية، على صنف أو مجموعة أو كل الأصناف',
+    `<button class="btn pri" onclick="toast('تم فتح شاشة عرض جديد')">+ عرض</button>`)
+  + card('العروض الحالية', table(
+    [{h:'العرض'},{h:'النوع'},{h:'يسري على'},{h:'من'},{h:'إلى'},{h:'استخدام',num:true},{h:'الحالة'}],
+    DB.offers.map(o=>[`<b>${o.name}</b><div class="tiny muted">${o.id}</div>`, pill(o.type,'b'), o.scope, o.from, o.to, fmt(o.used), statusPill(o.status)])))
+  + `<div class="grid g3">
+      ${card('أثر العروض', `<div class="card-b">${[['٢+١ مكرونة',38],['خصم ٥٪ مجموعات',12],['هدية عند ١٠٠٠',6]].map(([n,v])=>`
+        <div style="margin-bottom:9px"><div class="flex" style="justify-content:space-between;font-size:12px"><span>${n}</span><b>${v} استخدام</b></div>${bar(v*2.5)}</div>`).join('')}
+        <div class="tiny muted">العرض الأكثر استخدامًا: ٢+١ على المكرونة — زوّد مبيعات الصنف ٢٢٪.</div></div>`)}
+      ${card('قواعد العرض', `<div class="card-b" style="display:grid;gap:8px">
+        <div class="note">العرض بيتطبق تلقائي في نقطة البيع والمتجر الإلكتروني.</div>
+        <div class="note y">لو العرض بيتعارض مع كوبون، النظام بياخد الأفضل للعميل.</div>
+        <div class="note b">تقدر تحدد حد أقصى للاستخدام لكل عميل.</div></div>`)}
+      ${card('هدايا', `<div class="card-b"><div class="stat-row">${mini('هدايا اتصرفت','٦')}${mini('تكلفتها',money(420))}${mini('فواتير مستفيدة','٦')}</div>
+        <div class="tiny muted" style="margin-top:8px">الهدية بتتخصم من المخزون تلقائي وبتظهر في تقرير التسويق.</div></div>`)}
+    </div>`;
+
+SC.coupons = () => pageHead('التسويق / الكوبونات', 'كوبونات الخصم', 'كوبون بنسبة أو مبلغ أو توصيل مجاني، بحد استخدام وتاريخ',
+    `<button class="btn pri" onclick="toast('تم إنشاء كوبون جديد')">+ كوبون</button>`)
+  + card('الكوبونات', table(
+    [{h:'الكود'},{h:'النوع'},{h:'الاستخدام',num:true},{h:'الحد الأقصى',num:true},{h:'من'},{h:'إلى'},{h:'الحالة'},{h:''}],
+    DB.coupons.map(c=>[`<b style="font-family:monospace;letter-spacing:.5px">${c.code}</b>`, c.type, fmt(c.used), fmt(c.limit), c.from, c.to, statusPill(c.status),
+      `<button class="btn sm" onclick="toast('تم نسخ الكوبون ${c.code}')">نسخ</button>`])))
+  + `<div class="grid g2">
+      ${card('أفضل الكوبونات', `<div class="card-b">${DB.coupons.map(c=>`<div style="margin-bottom:8px">
+        <div class="flex" style="justify-content:space-between;font-size:12px"><span class="mono">${c.code}</span><b>${c.used} / ${c.limit}</b></div>${bar(c.used/c.limit*100)}</div>`).join('')}</div>`)}
+      ${card('إعدادات', `<div class="card-b"><div class="field"><label class="f">كوبون لكل عميل</label><select class="sel"><option>مرة واحدة لكل عميل</option><option>بدون حد</option></select></div>
+        <div class="field"><label class="f">يُطبق مع العروض</label><select class="sel"><option>نعم — الأفضل للعميل</option><option>لا</option></select></div>
+        <div class="note">الكوبون بيتحقق منه لحظة البيع، ولو مستنفد بيرفض تلقائي.</div></div>`)}
+    </div>`;
+
+SC.marketers = () => {
+  const t = S.tab.marketers || 'list';
+  return pageHead('المسوقون بالعمولة', 'المسوقون بالعمولة', 'أهداف على أصناف محددة، عمولات، شجرة تصنيف، وصلاحيات لكل مسوق',
+    `<button class="btn" onclick="toast('تم تصدير مستحقات المسوقين')">⬇ مستحقات</button>
+     <button class="btn pri" onclick="toast('تم فتح شاشة مسوق جديد')">+ مسوق</button>`)
+  + card(null, tabs([['list','المسوقون'],['targets','أهداف الأصناف'],['tree','التصنيفات'],['perm','الصلاحيات']], t, 'marketers')
+    + (t==='list' ? table(
+        [{h:'المسوق'},{h:'التصنيف'},{h:'الهدف',num:true},{h:'المحقق',num:true},{h:'النسبة'},{h:'عمولة',num:true},{h:'مستحق',num:true},{h:''}],
+        DB.marketers.map(m=>[`<b>${m.name}</b><div class="tiny muted">${m.orders} أوردر</div>`, pill(m.cat,'b'), money(m.target), money(m.achieved),
+          bar(m.pct, m.pct<50?'r':m.pct<80?'y':''), money(m.comm),
+          m.due?`<b class="mono" style="color:#B42318">${money(m.due)}</b>`:'<span class="tiny muted">مسدد</span>',
+          `<button class="btn sm" onclick="toast('تم تسجيل صرف عمولة ${m.name}')">صرف</button>`]))
+      : t==='targets' ? table(
+        [{h:'المسوق'},{h:'الصنف المستهدف'},{h:'الهدف',num:true},{h:'المحقق',num:true},{h:'التقدم'},{h:'مكافأة'}],
+        DB.marketerTargets.map(x=>[x.m, x.item, fmt(x.target), fmt(x.done), bar(x.done/x.target*100), pill(x.bonus,'g')]))
+      : t==='tree' ? `<div class="card-b"><ul class="tree">${DB.marketerCats.map(c=>`<li><div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div>
+          <div class="ch">${DB.marketers.filter(m=>m.cat===c.name).map(m=>`<div class="node"><span class="tw">•</span>${m.name}<span class="cnt">${m.orders} أوردر</span></div>`).join('')}</div></li>`).join('')}</ul></div>`
+      : table([{h:'المسوق'},{h:'الصلاحيات'},{h:'حد الخصم'},{h:'يشوف أسعار الشراء؟'},{h:'بوابة دخول'}],
+          DB.marketers.map(m=>[m.name, pill(m.perms,'b'), m.perms.replace('خصم حتى ',''), m.cat==='موزعين'?'لا':'لا', pill('مفعلة','g')]))
+    ));
+};
+
+SC.hr = () => {
+  const t = S.tab.hr || 'list';
+  const x = DB.hrExtra;
+  return pageHead('الموارد البشرية', 'الموظفون والحضور', 'بصمة دخول وخروج، أذونات وإجازات، عمولات وسلف وخصومات ومكافآت',
+    `<button class="btn" onclick="toast('تم تصدير تقرير الحضور')">⬇ حضور الشهر</button>
+     <button class="btn pri" onclick="toast('تم فتح شاشة موظف جديد')">+ موظف</button>`)
+  + `<div class="grid g4">
+      ${kpi({label:'حاضر النهاردة', value:'٦ / ٨', foot:'٢ تأخير · ١ غياب', icon:'👥'})}
+      ${kpi({label:'عمولات الشهر', value:money(1729), foot:'محسوبة على المبيعات', icon:'💼', bg:'#E8EEFE', fg:'#1D4ED8'})}
+      ${kpi({label:'سلف وخصومات', value:money(x.advances+x.deductions), foot:'سلف ٤٬٥٠٠ · خصومات ١٬٢٠٠', icon:'📉', bg:'#FDECEA', fg:'#B42318'})}
+      ${kpi({label:'مشتريات الموظفين', value:money(x.empPurchases), foot:'بخصم موظف على فواتيرهم', icon:'🛍', bg:'#FDF3E3', fg:'#B45309'})}
+    </div>`
+  + card(null, tabs([['list','الموظفون'],['fp','بصمة الحضور'],['pay','عمولات وسلف وخصومات'],['empbuy','مشتريات الموظفين']], t, 'hr')
+    + (t==='list' ? table(
+        [{h:'الموظف'},{h:'الوظيفة'},{h:'الوردية'},{h:'دخول'},{h:'خروج'},{h:'الحالة'},{h:'بصمة'},{h:'مبيعات',num:true},{h:'عمولة',num:true}],
+        DB.employees.map(e=>[`<b>${e.name}</b>`, e.job, e.shift, `<span class="mono">${e.in}</span>`, `<span class="mono">${e.out}</span>`, statusPill(e.status), `<span class="tiny muted">${e.fp}</span>`,
+          e.sales?money(e.sales):'<span class="tiny muted">—</span>', e.comm?money(e.comm):'<span class="tiny muted">—</span>']))
+      : t==='fp' ? `<div class="filters"><span class="pill b">جهاز البصمة متصل — آخر مزامنة ١١:٤٥</span>
+          <span class="right"><button class="btn sm" onclick="toast('تمت مزامنة بصمات اليوم')">🔄 مزامنة</button></span></div>`
+        + `<div class="card-b" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">
+          ${DB.employees.map(e=>`<div style="border:1px solid var(--line);border-radius:11px;padding:11px;display:flex;gap:10px;align-items:center">
+            <div class="fp">${e.status==='غائب'?'🚫':e.status==='تأخير'?'⏰':'👍'}</div>
+            <div><div class="b" style="font-size:12.5px">${e.name}</div><div class="tiny muted">${e.job} · ${e.fp}</div>
+              <div class="tiny">دخول <b class="mono">${e.in}</b> ${e.status==='تأخير'?'<span class="pill y">تأخير</span>':e.status==='غائب'?'<span class="pill r">غياب</span>':'<span class="pill g">في الوقت</span>'}</div></div></div>`).join('')}
+        </div>`
+      : t==='pay' ? table(
+        [{h:'الموظف'},{h:'مبيعاته',num:true},{h:'عمولة',num:true},{h:'سلفة',num:true},{h:'خصم',num:true},{h:'مكافأة',num:true},{h:'الصافي',num:true}],
+        DB.employees.filter(e=>e.sales>0||e.status==='غائب').map(e=>{const adv=e.name==='كريم فؤاد'?2000:0, ded=e.status==='تأخير'?150:0, bon=e.sales>15000?500:0;
+          return [e.name, money(e.sales), money(e.comm), adv?money(adv):'—', ded?money(ded):'—', bon?money(bon):'—',
+            `<b class="mono">${money(e.comm+bon-adv-ded)}</b>`];}))
+      : table([{h:'الموظف'},{h:'الفواتير'},{h:'قيمة المشتريات',num:true},{h:'نسبة خصم الموظف'},{h:'خصم فعلي',num:true}],[
+          ['سارة إبراهيم','INV-1042, INV-1031',money(4200),'١٠٪',money(420)],
+          ['محمود رجب','INV-1030',money(1600),'١٠٪',money(160)],
+          ['هدى سامي','INV-1024',money(600),'٥٪',money(30)]])
+    ));
+};
+
+SC.drivers = () => {
+  const drvRows = DB.drivers.map(d=>[`<b>${d.name}</b><div class="tiny muted">وردية ${d.shift}</div>`,
+    `<span class="muted">${d.area}</span>`, fmt(d.orders), money(d.cash),
+    statusPill(d.status==='في الطريق'?'مع المندوب':'تم')]);
+  const setRows = DB.driverSettlement.map(s=>{
+    const diff = s.diff===0 ? '0' : (s.diff>0?'+':'−') + money(Math.abs(s.diff));
+    return [s.rep, money(s.assigned), money(s.collected),
+      `<b class="mono" style="color:${s.diff===0?'#0E7C4A':s.diff<0?'#B42318':'#B45309'}">${diff}</b>`, statusPill(s.status)];
+  });
+  return pageHead('التوصيل / المناديب', 'المناديب وتسوية النقدية', 'كل مندوب وطلباته والنقدية اللي معاه، وتسوية يومية بالفرق',
+    `<button class="btn" onclick="toast('تم طباعة كشف التسوية')">🖨 تسوية اليوم</button>
+     <button class="btn pri" onclick="toast('تم فتح شاشة مندوب جديد')">+ مندوب</button>`)
+  + `<div class="grid g4">
+      ${kpi({label:'طلبات النهاردة', value:'٣١', foot:'٩ قيد التوصيل', icon:'🛵'})}
+      ${kpi({label:'نقدية مع المناديب', value:money(28500), foot:'٥ مناديب', icon:'💵', bg:'#E8EEFE', fg:'#1D4ED8'})}
+      ${kpi({label:'فرق عجز', value:money(550), foot:'مندوب واحد', icon:'⚠️', bg:'#FDECEA', fg:'#B42318'})}
+      ${kpi({label:'متوسط زمن التوصيل', value:'٤٢ د', foot:'داخل المدينة', icon:'⏱', bg:'#FDF3E3', fg:'#B45309'})}
+    </div>`
+  + `<div class="grid g2" style="margin-top:12px">
+      ${card('المناديب', table([{h:'المندوب'},{h:'المنطقة'},{h:'طلبات',num:true},{h:'نقدية',num:true},{h:'الحالة'}], drvRows))}
+      ${card('تسوية النهاردة', table([{h:'المندوب'},{h:'مسند',num:true},{h:'محصل',num:true},{h:'الفرق',num:true},{h:'الحالة'}], setRows)
+        + '<div class="tfoot"><span>إجمالي العجز: <b>550 ج.م</b></span><span class="sp"><button class="btn sm pri" onclick="toast(\'تم اعتماد التسوية وترحيل الفروق للخزنة\')">اعتماد التسوية</button></span></div>')}
+    </div>`;
+};
+
+SC.shipping = () => pageHead('الشحن / شركات الشحن', 'شركات الشحن والتسوية', 'بوليصة لكل طلب، تتبع التسليم والمرتجع، وتسوية التحصيل',
+    `<button class="btn" onclick="toast('تم تصدير بوالص الشهر')">⬇ بوالص</button>
+     <button class="btn pri" onclick="toast('تم فتح شاشة شركة شحن جديدة')">+ شركة شحن</button>`)
+  + card('شركات الشحن', table(
+    [{h:'الشركة'},{h:'بوالص',num:true},{h:'تم التسليم',num:true},{h:'مرتجع',num:true},{h:'تحصيل COD',num:true},{h:'مستحق',num:true},{h:'الحالة'},{h:''}],
+    DB.shippers.map(s=>[`<b>${s.name}</b>`, fmt(s.waybills), fmt(s.delivered), fmt(s.returned), money(s.cod),
+      s.due?`<b class="mono" style="color:#B42318">${money(s.due)}</b>`:'<span class="tiny muted">مسدد</span>', statusPill(s.status),
+      `<button class="btn sm" onclick="toast('تم فتح تسوية ${s.name}')">تسوية</button>`])))
+  + `<div class="grid g3">
+      ${card('بوليصة على الفاتورة', `<div class="card-b">
+        <div class="note b" style="margin-bottom:8px">INV-1037 — ماركت الحرمين</div>
+        ${table([{h:'البيان'},{h:'القيمة'}],[['شركة الشحن','أرامكس'],['رقم البوليصة','ARX-8821447'],['الحالة','تم الشحن'],['التحصيل','كاش 5,460 ج.م'],['المرتجع','٠']])}
+        <div class="tiny muted" style="margin-top:6px">رقم البوليصة بيتطبع على الفاتورة وبيتتبع من النظام.</div></div>`)}
+      ${card('تسوية أرامكس', `<div class="card-b"><div class="stat-row">${mini('بوالص','٤٢')}${mini('مسلمة','٣٨')}${mini('مرتجعة','٤')}</div>
+        <div class="hr-sep"></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>تحصيل COD</span><b>${money(28600)}</b></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>عمولة الشحن</span><b style="color:#B42318">− ${money(2145)}</b></div>
+        <div class="flex" style="justify-content:space-between;font-size:14px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)"><b>المستحق</b><b>${money(26455)}</b></div>
+        <button class="btn pri wide" style="margin-top:10px" onclick="toast('تم إنشاء سند صرف لتسوية أرامكس')">تسوية وصرف</button></div>`)}
+      ${card('مرتجعات شركات الشحن', `<div class="card-b">${table([{h:'البوليصة'},{h:'العميل'},{h:'السبب'}],[['ARX-8821440','طلب أونلاين','رفض الاستلام'],['JTE-55120','بقالة النور','عنوان غير صحيح']])}</div>`)}
+    </div>`;
+
+SC.areas = () => pageHead('الشحن / المحافظات والمناطق', 'المحافظات والمناطق وأسعار التوصيل', 'كل منطقة محددة: توصيل داخلي ولا شحن، ورسوم التوصيل',
+    `<button class="btn pri" onclick="toast('تم فتح شاشة إضافة منطقة')">+ منطقة</button>`)
+  + `<div class="grid g3">${DB.geo.map(g=>`<div class="card" style="margin:0">
+      <div class="card-h"><h3>${g.gov}</h3><span class="pill n">${g.areas.length} منطقة</span></div>
+      <div class="card-b tight">${table([{h:'المنطقة'},{h:'النوع'},{h:'رسوم التوصيل',num:true}],
+        g.areas.map(a=>[a.name, pill(a.type, a.type==='توصيل'?'g':'b'), money(a.fee)]))}</div></div>`).join('')}</div>`
+  + card('قواعد الرسوم', `<div class="card-b"><div class="grid g3">
+      <div><label class="f">رسوم افتراضية للتوصيل</label><input class="inp" value="25 ج.م"></div>
+      <div><label class="f">شحن مجاني فوق</label><input class="inp" value="1500 ج.م"></div>
+      <div><label class="f">الرسوم على الفاتورة</label><select class="sel"><option>تظهر كبند منفصل</option><option>مدمجة في الإجمالي</option></select></div>
+    </div></div>`);
+
+SC.support = () => pageHead('خدمة العملاء', 'خدمة العملاء والمتابعة', 'تكامل واتساب، شكاوى ومتابعة، وقاعدة متابعة بعد كل طلب',
+    `<button class="btn" onclick="toast('تم فتح محادثات واتساب')">💬 محادثات واتساب</button>
+     <button class="btn pri" onclick="toast('تم فتح تذكرة جديدة TK-209')">+ تذكرة</button>`)
+  + `<div class="grid g23">
+      ${card('الشكاوى والتذاكر', table(
+        [{h:'التذكرة'},{h:'العميل'},{h:'الموضوع'},{h:'المسؤول'},{h:'آخر إجراء'},{h:'الحالة'}],
+        DB.complaints.map(c=>[`<b>${c.id}</b>`, c.cust, c.subject, c.owner, `<span class="tiny muted">${c.last}</span>`, statusPill(c.status)])))}
+      ${card('تكامل واتساب', `<div class="card-b" style="display:grid;gap:9px">
+        <div class="flex"><span class="pill g">متصل</span><span class="tiny muted">رقم الخدمة 0106 364 3354</span></div>
+        <div class="note">كل فاتورة تتبعت للعميل على واتساب بضغطة، ورسالة متابعة بعد التسليم بتتجدول تلقائي.</div>
+        <div class="stat-row">${mini('رسائل النهاردة','٢٨')}${mini('تم قراءتها','٢١')}${mini('ردود','٩')}</div>
+      </div>`)}
+    </div>`
+  + `<div class="grid g2">
+      ${card('قاعدة المتابعة بعد الطلب', `<div class="card-b">
+        <div class="grid g2">
+          <div><label class="f">المتابعة بعد</label><select class="sel"><option>٢٤ ساعة من التسليم</option><option>٤٨ ساعة</option></select></div>
+          <div><label class="f">القناة</label><select class="sel"><option>واتساب</option><option>اتصال</option></select></div>
+        </div>
+        <div class="note" style="margin-top:9px">كل طلب بيتسجل له موعد متابعة، ولو العميل رد بتتحول التذكرة تلقائي لفريق الخدمة.</div></div>`)}
+      ${card('متابعات مجدولة', table([{h:'الفاتورة'},{h:'العميل'},{h:'القاعدة'},{h:'الموعد'},{h:'الحالة'}],
+        DB.followups.map(f=>[`<b>${f.order}</b>`, f.cust, f.rule, `<span class="tiny mono">${f.due}</span>`, statusPill(f.status)])))}
+    </div>`;
+
+SC.settings = () => pageHead('الإدارة / الإعدادات', 'إعدادات النظام', 'بيانات الشركة والفروع، الضريبة، الترقيم، والطباعة',
+    `<button class="btn pri" onclick="toast('تم حفظ الإعدادات')">💾 حفظ</button>`)
+  + `<div class="grid g2">
+      ${card('بيانات الشركة', `<div class="card-b">
+        <div class="field"><label class="f">اسم الشركة</label><input class="inp" value="${DB.company}"></div>
+        <div class="grid g2"><div class="field"><label class="f">السجل التجاري</label><input class="inp" value="112-445-889"></div>
+        <div class="field"><label class="f">الرقم الضريبي</label><input class="inp" value="589-221-004"></div></div>
+        <div class="field"><label class="f">الهاتف</label><input class="inp" value="0106 364 3354"></div>
+        <div class="field"><label class="f">الفروع</label><select class="sel" multiple size="4">${DB.branches.map(b=>`<option selected>${b}</option>`).join('')}</select></div>
+      </div>`)}
+      ${card('الفواتير والضريبة', `<div class="card-b">
+        <div class="field"><label class="f">ضريبة القيمة المضافة</label><select class="sel"><option>مفعلة — 14%</option><option>معطلة</option></select></div>
+        <div class="grid g2"><div class="field"><label class="f">بادئة فاتورة البيع</label><input class="inp" value="INV-"></div>
+        <div class="field"><label class="f">بادئة أمر الشراء</label><input class="inp" value="PO-"></div></div>
+        <div class="field"><label class="f">تقريب الإجمالي</label><select class="sel"><option>لأقرب جنيه</option><option>لأقرب ٥ جنيهات</option></select></div>
+        <div class="field"><label class="f">الطباعة</label><select class="sel"><option>حرارية 80mm</option><option>A4</option></select></div>
+      </div>`)}
+    </div>`
+  + `<div class="grid g3">
+      ${card('الترقيم والتشغيل', `<div class="card-b"><div class="field"><label class="f">ترقيم الفواتير</label><select class="sel"><option>متصل لكل فرع</option><option>مستقل لكل فرع</option></select></div>
+        <div class="field"><label class="f">النسخ الاحتياطي</label><select class="sel"><option>تلقائي يوميًا ٢ صباحًا</option></select></div>
+        <div class="note">آخر نسخة احتياطية: اليوم ٢:٠٠ ص — ناجحة.</div></div>`)}
+      ${card('قنوات البيع', `<div class="card-b">${['المتجر','واتساب','تليجرام','فيسبوك','تيك توك','إنستجرام'].map(c=>`<div class="flex" style="justify-content:space-between;padding:4px 0;font-size:12.5px"><span>${c}</span><span class="pill g">مفعلة</span></div>`).join('')}</div>`)}
+      ${card('ربط الأنظمة', `<div class="card-b" style="display:grid;gap:7px">
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>المتجر الإلكتروني</span><span class="pill g">متصل</span></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>واتساب أعمال</span><span class="pill g">متصل</span></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>جهاز البصمة</span><span class="pill g">متصل</span></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>شركات الشحن</span><span class="pill g">٣ متصلة</span></div>
+      </div>`)}
+    </div>`;
+
+SC.users = () => {
+  const t = S.tab.users || 'list';
+  return pageHead('الإدارة / المستخدمون والصلاحيات', 'المستخدمون والصلاحيات', 'مستخدم بدور وصلاحيات، والهيكل التنظيمي كشجرة',
+    `<button class="btn pri" onclick="toast('تم فتح شاشة مستخدم جديد')">+ مستخدم</button>`)
+  + card(null, tabs([['list','المستخدمون'],['roles','الأدوار'],['org','الهيكل التنظيمي']], t, 'users')
+    + (t==='list' ? table([{h:'المستخدم'},{h:'الدور'},{h:'الفرع'},{h:'آخر دخول'},{h:'الحالة'},{h:''}],
+        DB.users.map(u=>[`<b>${u.name}</b>`, pill(u.role,'b'), u.branch, `<span class="tiny muted">${u.last}</span>`, statusPill(u.status),
+          `<button class="btn sm" onclick="toast('تم فتح صلاحيات ${u.name}')">صلاحيات</button>`]))
+      : t==='roles' ? table([{h:'الدور'},{h:'عدد المستخدمين',num:true},{h:'الصلاحيات'},{h:''}],
+        DB.roles.map(r=>[`<b>${r.name}</b>`, fmt(r.users), r.perms, `<button class="btn sm" onclick="toast('تم فتح تعديل الدور ${r.name}')">تعديل</button>`]))
+      : `<div class="card-b"><ul class="tree">${DB.orgTree.map(o=>`<li><div class="node"><span class="tw">▾</span><b>${o.name}</b><span class="cnt">${o.cnt}</span></div>
+          <div class="ch">${o.kids.map(k=>`<div><div class="node"><span class="tw">${k.kids?'▾':'•'}</span>${k.name}<span class="cnt">${k.cnt}</span></div>
+            ${k.kids?`<div class="ch">${k.kids.map(x=>`<div class="node"><span class="tw">•</span>${x.name}<span class="cnt">${x.cnt}</span></div>`).join('')}</div>`:''}</div>`).join('')}</div></li>`).join('')}</ul></div>`
+    ));
+};
+
+SC.reports = () => pageHead('الإدارة / التقارير', 'التقارير', '١٢ تقرير جاهز، تصدير Excel أو PDF، وفلترة بالفترة والفرع',
+    `<select class="sel"><option>ديسمبر 2026</option><option>نوفمبر 2026</option></select>
+     <button class="btn" onclick="toast('تم تصدير كل التقارير إلى Excel')">⬇ تصدير الكل</button>`)
+  + `<div class="grid g3">${DB.reports.map(r=>`<div class="card" style="margin:0">
+      <div class="card-b">
+        <div class="flex"><b style="font-size:13px">${r.name}</b><span class="pill n right">${r.grp}</span></div>
+        <div class="tiny muted" style="margin:5px 0 10px">${r.desc}</div>
+        <div class="flex" style="gap:6px">
+          <button class="btn sm" onclick="toast('تم تصدير ${r.name} إلى Excel')">⬇ Excel</button>
+          <button class="btn sm" onclick="toast('تم تصدير ${r.name} إلى PDF')">🖨 PDF</button>
+          <button class="btn sm ghost" onclick="toast('تم فتح ${r.name}')">عرض</button>
+        </div>
+      </div></div>`).join('')}</div>`;
+
+SC.store = () => pageHead('المتجر الإلكتروني', 'ربط المتجر الإلكتروني', 'أوردرات المتجر بتنزل تلقائي في النظام كطلبات بيع',
+    `<button class="btn" onclick="toast('تم اختبار الاتصال — ناجح')">🔌 اختبار الاتصال</button>
+     <button class="btn pri" onclick="toast('تم حفظ إعدادات الربط')">💾 حفظ</button>`)
+  + `<div class="grid g23">
+      ${card('أوردرات جاية من المتجر', table(
+        [{h:'الأوردر'},{h:'العميل'},{h:'الدفع'},{h:'الوقت'},{h:'الإجمالي',num:true},{h:'الحالة'}],
+        DB.storeOrders.map(o=>[`<b>${o.id}</b>`, o.cust, o.pay, o.time, `<b class="mono">${money(o.total)}</b>`, statusPill(o.status)])))
+      + `<div class="tfoot"><span>الربط بيشتغل في الاتجاهين: مخزون وأسعار بتتحدث للمتجر، وأوردرات بتنزل هنا.</span>
+        <span class="sp"><button class="btn sm pri" onclick="toast('تم سحب ٣ أوردرات جديدة')">🔄 سحب الأوردرات</button></span></div>`}
+      ${card('إعدادات الربط', `<div class="card-b">
+        <div class="field"><label class="f">نوع المتجر</label><select class="sel"><option>متجر زيلكس</option><option>Shopify</option><option>WooCommerce</option><option>مخصص (API)</option></select></div>
+        <div class="field"><label class="f">رابط المتجر</label><input class="inp" value="https://store.alnour.example"></div>
+        <div class="field"><label class="f">تحديث المخزون</label><select class="sel"><option>كل ٥ دقائق</option><option>فوري</option></select></div>
+        <div class="field"><label class="f">إنشاء الفاتورة</label><select class="sel"><option>طلب بيع — يراجعه موظف</option><option>فاتورة مباشرة</option></select></div>
+        <div class="note">الحالة: <b>متصل</b> — آخر مزامنة ١١:٤٠، ٣ أوردرات جديدة.</div></div>`)}
+    </div>`;
+
+SC.mportal = () => pageHead('البوابات / بوابة المسوقين', 'بوابة المسوق', 'المسوق بيدخل يشوف عملاءه وأوردراته وعمولته من الموبايل',
+    `<button class="btn" onclick="toast('تم فتح رابط البوابة')">🔗 رابط البوابة</button>`)
+  + `<div class="grid g2">
+      <div class="card"><div class="card-b center">
+        <div class="phone">
+          <div class="ph-top"><span>بوابة المسوق</span><span>أحمد سمير</span></div>
+          <div class="ph-b">
+            <div style="background:#F2F8F4;border-radius:10px;padding:9px;margin-bottom:8px">
+              <div class="tiny muted">مبيعات الشهر</div><div style="font-size:19px;font-weight:800">${money(48200)}</div>
+              <div class="tiny">الهدف ${money(60000)} — ٨٠٪</div>${bar(80)}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+              <div style="background:#FBF4DF;border-radius:9px;padding:7px"><div class="tiny muted">عمولة مستحقة</div><b>${money(2410)}</b></div>
+              <div style="background:#E8EEFE;border-radius:9px;padding:7px"><div class="tiny muted">أوردرات</div><b>٣٤</b></div>
+            </div>
+            <div class="b" style="font-size:11.5px;margin-bottom:4px">عملائي</div>
+            ${DB.customers.slice(0,3).map(c=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #EEF2EF;font-size:11.3px"><span>${c.name}</span><b>${money(c.balance)}</b></div>`).join('')}
+            <button class="btn pri wide" style="margin-top:9px;height:34px;font-size:12px" onclick="toast('تم إنشاء أوردر جديد للمسوق')">+ أوردر جديد</button>
+          </div>
+        </div>
+      </div></div>
+      ${card('صلاحيات البوابة', `<div class="card-b" style="display:grid;gap:8px">
+        <div class="note">المسوق بيشوف عملاءه هو بس، وأسعار شراء المخزن مخفية عنه.</div>
+        <div class="note y">حد الخصم لكل مسوق بيتحدد من الإدارة، ولو عداه الأوردر بيروح لاعتماد المشرف.</div>
+        <div class="note b">العمولة بتتحسب تلقائي على المبيعات المحققة وبتبان لحظة بلحظة.</div>
+        <div class="hr-sep"></div>
+        ${table([{h:'المسوق'},{h:'حد الخصم'},{h:'يشوف عملاء غيره'}],[['أحمد سمير','٥٪','لا'],['كريم فؤاد','٧٪','لا'],['منى عبد الله','٥٪','لا']])}
+      </div>`)}
+    </div>`;
+
+SC.cportal = () => pageHead('البوابات / بوابة العملاء', 'بوابة العميل', 'العميل يشوف فواتيره ورصيده وطلباته ونقاطه',
+    `<button class="btn" onclick="toast('تم فتح رابط بوابة العميل')">🔗 رابط البوابة</button>`)
+  + `<div class="grid g2">
+      <div class="card"><div class="card-b center">
+        <div class="phone">
+          <div class="ph-top"><span>بوابة العميل</span><span>الأمانة</span></div>
+          <div class="ph-b">
+            <div style="background:#E7F4ED;border-radius:10px;padding:9px;margin-bottom:8px">
+              <div class="tiny">رصيد الحساب</div><div style="font-size:19px;font-weight:800;color:#0A5E38">${money(42800)}</div>
+              <div class="tiny">حد الائتمان ${money(150000)}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+              <div style="background:#FBF4DF;border-radius:9px;padding:7px"><div class="tiny muted">نقاط الولاء</div><b>٤٬٨٢٠</b></div>
+              <div style="background:#E8EEFE;border-radius:9px;padding:7px"><div class="tiny muted">آخر طلب</div><b>٢٢ ديسمبر</b></div>
+            </div>
+            <div class="b" style="font-size:11.5px;margin-bottom:4px">فواتيري</div>
+            ${['INV-1042 — 8,640','INV-1021 — 12,400','INV-1009 — 5,320'].map(t=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #EEF2EF;font-size:11.3px"><span>${t.split(' — ')[0]}</span><b>${t.split(' — ')[1]}</b></div>`).join('')}
+            <button class="btn pri wide" style="margin-top:9px;height:34px;font-size:12px" onclick="toast('تم إرسال طلب جديد للعميل')">+ طلب جديد</button>
+          </div>
+        </div>
+      </div></div>
+      ${card('اللي بيشوفه العميل', `<div class="card-b" style="display:grid;gap:8px">
+        <div class="note">فواتيره وكشوف حسابه ورصيده وحد الائتمان.</div>
+        <div class="note">طلباته السابقة وإعادة الطلب بضغطة.</div>
+        <div class="note y">نقاط الولاء والكوبونات المتاحة له.</div>
+        <div class="note b">الأصناف المفضلة عنده وأسعاره هو فقط (شريحة سعره).</div>
+        <div class="hr-sep"></div>
+        ${table([{h:'البيان'},{h:'الحالة'}],[['دخول برقم المحمول + كود','مفعل'],['إظهار أسعار شراء','مخفي'],['طلبات الأجل','مسموحة (حد ائتمان)']])}
+      </div>`)}
+    </div>`;
+
+/* ---------- modals ---------- */
+function custModal(id){
+  const c = DB.customers.find(x=>x.id===id);
+  openModal('ملف العميل — ' + c.name, `
+    <div class="grid g2">
+      <div>
+        <div class="b" style="font-size:13px;margin-bottom:6px">البيانات</div>
+        ${table([{h:'البيان'},{h:'القيمة'}],[
+          ['التصنيف', c.cat],['شريحة السعر', c.tier],['حد الائتمان', c.allowCredit?money(c.credit):'غير مسموح بالآجل'],
+          ['الرصيد', money(c.balance)],['المسوق', c.marketer]])}
+        <div class="b" style="font-size:13px;margin:10px 0 6px">أرقام المحمول</div>
+        <div class="chips">${c.phones.map(p=>`<span class="chip on">${p}</span>`).join('')}</div>
+        <div class="b" style="font-size:13px;margin:10px 0 6px">العناوين</div>
+        <div class="tiny">${c.addr}</div>
+      </div>
+      <div>
+        <div class="b" style="font-size:13px;margin-bottom:6px">الأصناف المفضلة</div>
+        ${table([{h:'الصنف'}], c.fav.map(f=>[f]))}
+        <div class="b" style="font-size:13px;margin:10px 0 6px">الأصناف اللي بيتعامل فيها</div>
+        <div class="tiny muted">${DB.products.slice(0,3).map(p=>p.name).join(' · ')}</div>
+      </div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button>
+     <button class="btn" onclick="closeModal();toast('تم فتح كشف الحساب')">كشف حساب</button>
+     <button class="btn pri" onclick="closeModal();toast('تم فتح فاتورة جديدة لهذا العميل')">فاتورة جديدة</button>`, true);
+}
+function supModal(id){
+  const s = DB.suppliers.find(x=>x.id===id);
+  openModal('ملف المورد — ' + s.name, `
+    <div class="grid g2">
+      <div>${table([{h:'البيان'},{h:'القيمة'}],[['التصنيف',s.cat],['الرصيد',money(s.balance)],['شروط السداد',s.terms],['الهاتف',s.phones[0]]])}</div>
+      <div><div class="b" style="font-size:13px;margin-bottom:6px">أصنافه وأسعاره</div>
+        ${table([{h:'الصنف'},{h:'سعر الشراء',num:true}], DB.products.filter(p=>p.supplier===s.name).map(p=>[p.name, money(p.cost)]))}</div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="closeModal();toast('تم إنشاء أمر شراء للمورد')">أمر شراء</button>`, true);
+}
+
+</script>
+<script>
+/* Router + nav */
+const NAV = [
+  { g:'عام', items:[['dash','لوحة التحكم','📊']] },
+  { g:'المبيعات', items:[['pos','نقطة البيع','🧾'],['invoices','فواتير البيع','📄'],['orders','طلبات البيع','🧮'],['prep','التحضير والمراجعة','📦'],['returns','المرتجعات والاستبدال','↩️']] },
+  { g:'المشتريات', items:[['po','أوامر الشراء','📝'],['pinv','فواتير المشتريات','🧾'],['pret','مردودات المشتريات','↩️']] },
+  { g:'المنتجات والمخزون', items:[['products','المنتجات','🏷️'],['stock','المخزون والجرد','📦']] },
+  { g:'المالية', items:[['expenses','المصروفات','💸'],['finance','الخزائن','🏦'],['vouchers','السندات','🧾']] },
+  { g:'العملاء والموردون', items:[['customers','العملاء','👥'],['suppliers','الموردون','🏭']] },
+  { g:'التسويق والولاء', items:[['loyalty','نقاط الولاء','⭐'],['offers','العروض','🎯'],['coupons','الكوبونات','🎟️'],['marketers','المسوقون بالعمولة','🤝']] },
+  { g:'الموارد البشرية', items:[['hr','الموظفون والحضور','👤']] },
+  { g:'التوصيل والشحن', items:[['drivers','المناديب','🛵'],['shipping','شركات الشحن','🚚'],['areas','المحافظات والمناطق','🗺️']] },
+  { g:'خدمة العملاء', items:[['support','خدمة العملاء','💬']] },
+  { g:'الإدارة', items:[['reports','التقارير','📈'],['users','المستخدمون والصلاحيات','🔐'],['settings','الإعدادات','⚙️']] },
+  { g:'البوابات والمتجر', items:[['store','المتجر الإلكتروني','🛒'],['mportal','بوابة المسوقين','📱'],['cportal','بوابة العملاء','📱']] }
+];
+
+function renderSide(){
+  document.getElementById('side').innerHTML = NAV.map(grp => `
+    <div class="grp">${grp.g}</div>
+    ${grp.items.map(([k,l,ic]) => `<div class="nav-item ${S.screen===k?'active':''}" data-nav="${k}">
+      <span class="ic">${ic}</span><span>${l}</span></div>`).join('')}
+  `).join('');
+}
+function render(){
+  renderSide();
+  const fn = SC[S.screen] || SC.dash;
+  const el = document.getElementById('view');
+  el.innerHTML = fn();
+  el.querySelectorAll('input[type=date]').forEach(i=>{ if(!i.value) i.value='2026-12-22'; });
+}
+
+function go(screen, tab){
+  S.screen = screen;
+  if(tab) S.tab[screen] = tab;
+  S.q = '';
+  render();
+  window.scrollTo({top:0,behavior:'instant'});
+  try { history.replaceState(null,'','#'+screen+(tab?'/'+tab:'')); } catch(e){}
+}
+
+document.addEventListener('click', function(e){
+  const nav = e.target.closest('[data-nav]');
+  if(nav){ go(nav.getAttribute('data-nav')); return; }
+  const tab = e.target.closest('[data-tab]');
+  if(tab){ const p = tab.getAttribute('data-tab').split(':'); S.tab[p[0]] = p[1]; render(); return; }
+  const pc = e.target.closest('[data-poscat]');
+  if(pc){ S.posCat = pc.getAttribute('data-poscat'); render(); return; }
+});
+
+function fromHash(){
+  const h = (location.hash||'').replace('#','');
+  if(!h) return false;
+  const [sc, tb] = h.split('/');
+  if(SC[sc]){ S.screen = sc; if(tb) S.tab[sc] = tb; return true; }
+  return false;
+}
+window.addEventListener('hashchange', ()=>{ if(fromHash()) render(); });
+
+fromHash();
+render();
+
+</script>
+</body>
+</html>
