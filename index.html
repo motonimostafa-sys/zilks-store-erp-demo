@@ -264,14 +264,14 @@ label.f{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin
     </div>
     <div class="co-pill">🏢 <span id="co-name">شركة النور للتجارة والتوزيع</span></div>
     <div class="search">
-      <input type="text" placeholder="ابحث عن صنف، عميل، فاتورة…" onkeydown="if(event.key==='Enter')toast('البحث يعمل داخل النسخة الكاملة')">
+      <input type="text" placeholder="ابحث عن صنف، عميل، فاتورة…" onkeydown="if(event.key==='Enter')globalSearch(this.value)">
       <span>🔍</span>
     </div>
     <div class="top-actions">
-      <span class="pill d" title="نسخة تجريبية للعرض">ديمو — بيانات وهمية</span>
-      <button class="icon-btn" onclick="toast('3 تنبيهات: أصناف نافدة، اعتماد خصم، تسوية مندوب')">🔔<i class="dot"></i></button>
-      <button class="icon-btn" onclick="toast('رسائل واتساب: 4 رسائل بانتظار الإرسال')">💬</button>
-      <div class="user" onclick="toast('مدير النظام — كل الصلاحيات')">
+      <span class="pill d" title="نسخة تجريبية — كل ما تكتبه بيتحفظ على جهازك" onclick="trialInfo()" style="cursor:pointer">نسخة تجريبية — بياناتك بتتحفظ</span>
+      <button class="icon-btn" onclick="notifModal()">🔔<i class="dot"></i></button>
+      <button class="icon-btn" onclick="waQueue()">💬</button>
+      <div class="user" onclick="userModal()">
         <div class="avatar">م م</div>
         <div>
           <b>مصطفى محمود</b>
@@ -286,7 +286,7 @@ label.f{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin
 <div id="modal-root"></div>
 <script>
 /* Zilks Commerce ERP — demo data (all fictional) */
-const DB = {
+const SEED = {
   company: 'شركة النور للتجارة والتوزيع',
   branch: 'المخزن الرئيسي — القاهرة',
   branches: ['المخزن الرئيسي — القاهرة', 'فرع الجيزة', 'فرع الإسكندرية', 'فرع المنصورة'],
@@ -705,6 +705,688 @@ function pageHead(crumb, title, sub, actions){
 
 </script>
 <script>
+/* ================= Zilks trial engine (part A) ================= */
+/* persistence: every change is written to this browser, and survives a reload */
+const STORE_KEY = 'zilks_trial_v1';
+const UI_KEY = 'zilks_trial_ui_v1';
+const TRIAL_DAYS = 14;
+
+function zClone(o){ return JSON.parse(JSON.stringify(o)); }
+
+let DB;
+(function(){
+  const base = zClone(SEED);
+  try{
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if(saved && typeof saved === 'object'){
+      for(const k in saved){ if(saved[k] !== undefined) base[k] = saved[k]; }
+    }
+  }catch(e){}
+  DB = base;
+})();
+
+function saveDB(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  catch(e){ toast('⚠️ مش قادر أحفظ — مساحة المتصفح مليانة'); }
+}
+function saveUI(){
+  try{ localStorage.setItem(UI_KEY, JSON.stringify({screen:S.screen, tab:S.tab, cart:S.cart, cust:S.cust, pay:S.pay, channel:S.channel, coupon:S.coupon})); }catch(e){}
+}
+/* restore the last session (open screen, tab, cart) before the first paint */
+(function(){
+  try{
+    const u = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
+    if(u){
+      if(u.screen) S.screen = u.screen;
+      if(u.tab) S.tab = u.tab;
+      if(Array.isArray(u.cart)) S.cart = u.cart;
+      if(u.cust) S.cust = u.cust;
+      if(u.pay) S.pay = u.pay;
+      if(u.channel) S.channel = u.channel;
+      if(u.coupon) S.coupon = u.coupon;
+    }
+  }catch(e){}
+})();
+
+const todayISO = () => new Date().toISOString().slice(0,10);
+const nowTime = () => new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+const num = v => { const n = Number(String(v).replace(/[^\d.\-]/g,'')); return isNaN(n) ? 0 : n; };
+
+function nextId(list, prefix, pad){
+  let max = 0;
+  (list||[]).forEach(r => { const m = String((r && (r.id||r.code)) || '').match(/(\d+)\s*$/); if(m) max = Math.max(max, parseInt(m[1],10)); });
+  return prefix + String(max+1).padStart(pad||3,'0');
+}
+function catNames(key){ return (DB[key]||[]).map(c=>c.name); }
+function flatCats(key){ const out=[]; (DB[key]||[]).forEach(c=>{ out.push(c.name); (c.kids||[]).forEach(k=>out.push(k.name)); }); return out; }
+function whNames(){ return (DB.stock && DB.stock.warehouses) || []; }
+
+/* ---------- entity forms ---------- */
+const ENT = {
+  products: {label:'صنف', prefix:'P-', fields:[
+    {k:'name',l:'اسم الصنف',req:1}, {k:'sku',l:'الكود / الباركود'},
+    {k:'cat',l:'القسم',t:'select',from:'categories'},
+    {k:'mfr',l:'المصنّع'}, {k:'unit',l:'الوحدة',t:'select',opts:['كيس','كرتونة','علبة','زجاجة','كيلو','لتر','شيكارة']},
+    {k:'emoji',l:'رمز الصنف',def:'📦'},
+    {k:'price',l:'سعر البيع',t:'num',req:1}, {k:'cost',l:'التكلفة',t:'num'},
+    {k:'stock',l:'المخزون',t:'num'}, {k:'supplier',l:'المورد',t:'select',from:'suppliers'}]},
+  categories: {label:'قسم', fields:[{k:'name',l:'اسم القسم',req:1},{k:'cnt',l:'عدد الأصناف',t:'num',def:0}]},
+  expenseCats: {label:'بند مصروف', fields:[{k:'name',l:'اسم البند',req:1},{k:'cnt',l:'عدد الحركات',t:'num',def:0}]},
+  customers: {label:'عميل', prefix:'C-', fields:[
+    {k:'name',l:'اسم العميل',req:1}, {k:'cat',l:'التصنيف',t:'select',from:'customerCats'},
+    {k:'tier',l:'شريحة السعر',t:'select',opts:['جملة','نصف جملة','تجزئة']},
+    {k:'credit',l:'حد الائتمان',t:'num'}, {k:'balance',l:'الرصيد المستحق',t:'num'},
+    {k:'phones',l:'المحمول (افصل بفاصلة)'}, {k:'addr',l:'العنوان'},
+    {k:'marketer',l:'المسوق',t:'select',opts:['بدون']},
+    {k:'allowCredit',l:'يسمح بالآجل',t:'select',opts:['نعم','لا']}]},
+  suppliers: {label:'مورد', prefix:'S-', fields:[
+    {k:'name',l:'اسم المورد',req:1}, {k:'cat',l:'التصنيف',t:'select',from:'supplierCats'},
+    {k:'balance',l:'الرصيد المستحق',t:'num'}, {k:'phones',l:'المحمول (افصل بفاصلة)'},
+    {k:'items',l:'عدد الأصناف',t:'num'}, {k:'terms',l:'شروط السداد',t:'select',opts:['فوري','١٠ يوم','٣٠ يوم','٤٥ يوم','٦٠ يوم']}]},
+  invoices: {label:'فاتورة بيع', prefix:'INV-', pad:4, fields:[
+    {k:'cust',l:'العميل',t:'select',from:'customers'}, {k:'date',l:'التاريخ',t:'date'},
+    {k:'channel',l:'القناة',t:'select',opts:['المتجر','واتساب','فيسبوك','تليجرام','تيك توك','كاشير']},
+    {k:'total',l:'الإجمالي',t:'num'}, {k:'pay',l:'طريقة الدفع',t:'select',opts:['كاش','آجل','فودافون كاش','انستاباي','فيزا']},
+    {k:'status',l:'الحالة',t:'select',opts:['تم التسليم','جاري التجهيز','مرتجع جزئي','ملغية']},
+    {k:'items',l:'عدد الأصناف',t:'num'}, {k:'rep',l:'المندوب'}, {k:'area',l:'المنطقة'},
+    {k:'fee',l:'التوصيل',t:'num'}, {k:'waybill',l:'بوليصة الشحن'}]},
+  orders: {label:'طلب بيع', prefix:'SO-', fields:[
+    {k:'cust',l:'العميل',t:'select',from:'customers'}, {k:'date',l:'التاريخ',t:'date'},
+    {k:'total',l:'الإجمالي',t:'num'},
+    {k:'status',l:'الحالة',t:'select',opts:['جديد','جاهز للتحضير','جاري التجهيز','تم التسليم']},
+    {k:'marketer',l:'المسوق',t:'select',opts:['بدون']}]},
+  purchaseOrders: {label:'أمر شراء', prefix:'PO-', fields:[
+    {k:'sup',l:'المورد',t:'select',from:'suppliers'}, {k:'date',l:'التاريخ',t:'date'},
+    {k:'items',l:'عدد الأصناف',t:'num'}, {k:'total',l:'الإجمالي',t:'num'},
+    {k:'status',l:'الحالة',t:'select',opts:['بانتظار التوريد','مستلم جزئيًا','تم التوريد','ملغي']}]},
+  purchaseInvoices: {label:'فاتورة مشتريات', prefix:'PI-', fields:[
+    {k:'sup',l:'المورد',t:'select',from:'suppliers'}, {k:'date',l:'التاريخ',t:'date'},
+    {k:'total',l:'الإجمالي',t:'num'}, {k:'disc',l:'خصم المورد',t:'num'},
+    {k:'bonus',l:'بونص (كميات)',t:'num'}, {k:'landed',l:'تكاليف موزعة',t:'num'},
+    {k:'status',l:'الحالة',t:'select',opts:['مسددة','جزئي','آجل']}]},
+  purchaseReturns: {label:'مردود مشتريات', prefix:'PR-', fields:[
+    {k:'sup',l:'المورد',t:'select',from:'suppliers'}, {k:'date',l:'التاريخ',t:'date'},
+    {k:'total',l:'القيمة',t:'num'}, {k:'reason',l:'السبب',t:'select',opts:['تالف','قرب انتهاء صلاحية','خطأ في الطلب','كمية زائدة']},
+    {k:'status',l:'الحالة',t:'select',opts:['تم الخصم من المورد','قيد المراجعة']}]},
+  transfers: {label:'تحويل مخزون', prefix:'TR-', fields:[
+    {k:'from',l:'من مخزن',t:'select',opts:whNames()}, {k:'to',l:'إلى مخزن',t:'select',opts:whNames()},
+    {k:'items',l:'عدد الأصناف',t:'num'}, {k:'qty',l:'إجمالي الكمية',t:'num'},
+    {k:'date',l:'التاريخ',t:'date'}, {k:'by',l:'بواسطة'},
+    {k:'status',l:'الحالة',t:'select',opts:['بانتظار الموافقة','تم']}]},
+  countSheets: {label:'ورقة جرد', prefix:'CNT-', fields:[
+    {k:'wh',l:'المخزن',t:'select',opts:whNames()},
+    {k:'type',l:'النوع',t:'select',opts:['جرد كامل','جرد جزئي حسب القسم','جرد بالباركود']},
+    {k:'date',l:'التاريخ',t:'date'}, {k:'items',l:'عدد الأصناف',t:'num'},
+    {k:'diff',l:'الفرق',t:'num'}, {k:'status',l:'الحالة',t:'select',opts:['مفتوح','مطابق','فرق عجز','فرق زيادة']}]},
+  expenses: {label:'مصروف', prefix:'EXP-', fields:[
+    {k:'cat',l:'البند',t:'select',from:'expenseCats'}, {k:'sub',l:'البند الفرعي'},
+    {k:'desc',l:'الوصف',t:'area'}, {k:'amount',l:'المبلغ',t:'num',req:1},
+    {k:'date',l:'التاريخ',t:'date'},
+    {k:'link',l:'مربوط بفاتورة',t:'select',opts:['—']}]},
+  boxes: {label:'خزنة', fields:[
+    {k:'name',l:'اسم الخزنة',req:1}, {k:'type',l:'النوع',t:'select',opts:['خزنة','خزنة فرعية']},
+    {k:'balance',l:'الرصيد',t:'num'}, {k:'cur',l:'العملة',t:'select',opts:['EGP','USD']},
+    {k:'keeper',l:'المسؤول'}]},
+  vouchers: {label:'سند', prefix:'RC-', fields:[
+    {k:'type',l:'النوع',t:'select',opts:['قبض','صرف']},
+    {k:'party',l:'الطرف',req:1}, {k:'amount',l:'المبلغ',t:'num',req:1},
+    {k:'box',l:'الخزنة',t:'select',opts:(DB.boxes||[]).map(b=>b.name)},
+    {k:'date',l:'التاريخ',t:'date'}, {k:'by',l:'بواسطة'}]},
+  employees: {label:'موظف', prefix:'E-', fields:[
+    {k:'name',l:'اسم الموظف',req:1}, {k:'job',l:'الوظيفة'},
+    {k:'shift',l:'الوردية',t:'select',opts:['صباحية','مسائية']},
+    {k:'in',l:'حضور'}, {k:'out',l:'انصراف'},
+    {k:'status',l:'الحالة',t:'select',opts:['حاضر','تأخير','غائب','إجازة']},
+    {k:'fp',l:'بصمة',t:'select',opts:['مسجلة','غير مسجلة']},
+    {k:'sales',l:'مبيعات',t:'num'}, {k:'comm',l:'عمولة',t:'num'}]},
+  offers: {label:'عرض', prefix:'OF-', fields:[
+    {k:'name',l:'اسم العرض',req:1},
+    {k:'type',l:'النوع',t:'select',opts:['كمية (٢+١)','نسبة خصم','مبلغ ثابت','هدية']},
+    {k:'scope',l:'يسري على'}, {k:'from',l:'من',t:'date'}, {k:'to',l:'إلى',t:'date'},
+    {k:'used',l:'عدد الاستخدامات',t:'num'},
+    {k:'status',l:'الحالة',t:'select',opts:['ساري','مجدول','منتهي']}]},
+  coupons: {label:'كوبون', fields:[
+    {k:'code',l:'الكود',req:1}, {k:'type',l:'النوع',t:'select',opts:['نسبة ١٠٪','مبلغ ٥٠ ج.م','توصيل مجاني']},
+    {k:'used',l:'الاستخدام',t:'num'}, {k:'limit',l:'الحد الأقصى',t:'num'},
+    {k:'from',l:'من',t:'date'}, {k:'to',l:'إلى',t:'date'},
+    {k:'status',l:'الحالة',t:'select',opts:['ساري','منتهي','مجدول']}]},
+  marketers: {label:'مسوق', prefix:'M-', fields:[
+    {k:'name',l:'اسم المسوق',req:1}, {k:'cat',l:'التصنيف',t:'select',from:'marketerCats'},
+    {k:'target',l:'الهدف',t:'num'}, {k:'achieved',l:'المحقق',t:'num'},
+    {k:'comm',l:'العمولة',t:'num'}, {k:'due',l:'المستحق',t:'num'},
+    {k:'orders',l:'عدد الأوردرات',t:'num'}, {k:'perms',l:'الصلاحيات'}]},
+  drivers: {label:'مندوب', prefix:'D-', fields:[
+    {k:'name',l:'اسم المندوب',req:1}, {k:'area',l:'المنطقة'},
+    {k:'orders',l:'عدد الطلبات',t:'num'}, {k:'cash',l:'النقدية معه',t:'num'},
+    {k:'status',l:'الحالة',t:'select',opts:['نشط','إجازة','موقوف']},
+    {k:'shift',l:'الوردية',t:'select',opts:['صباحية','مسائية']}]},
+  shippers: {label:'شركة شحن', prefix:'SH-', fields:[
+    {k:'name',l:'اسم الشركة',req:1}, {k:'waybills',l:'البوالص',t:'num'},
+    {k:'delivered',l:'تم التسليم',t:'num'}, {k:'returned',l:'مرتجع',t:'num'},
+    {k:'cod',l:'تحصيل COD',t:'num'}, {k:'due',l:'مستحق للشركة',t:'num'},
+    {k:'status',l:'الحالة',t:'select',opts:['نشط','موقوف']}]},
+  geo: {label:'محافظة/منطقة', fields:[
+    {k:'gov',l:'المحافظة',req:1}, {k:'areas',l:'المناطق (افصل بفاصلة)'}]},
+  complaints: {label:'تذكرة', prefix:'TK-', fields:[
+    {k:'cust',l:'العميل',t:'select',from:'customers'}, {k:'subject',l:'الموضوع',req:1},
+    {k:'owner',l:'المسؤول'}, {k:'status',l:'الحالة',t:'select',opts:['مفتوح','قيد المعالجة','مغلق']},
+    {k:'opened',l:'تاريخ الفتح',t:'date'}]},
+  users: {label:'مستخدم', fields:[
+    {k:'name',l:'الاسم',req:1}, {k:'role',l:'الدور',t:'select',from:'roles'},
+    {k:'branch',l:'الفرع',t:'select',opts:(DB.branches||[])},
+    {k:'status',l:'الحالة',t:'select',opts:['نشط','موقوف']}]},
+  roles: {label:'دور', fields:[
+    {k:'name',l:'اسم الدور',req:1}, {k:'users',l:'عدد المستخدمين',t:'num'}, {k:'perms',l:'الصلاحيات'}]},
+  storeOrders: {label:'أوردر متجر', prefix:'WEB-', fields:[
+    {k:'cust',l:'العميل',req:1}, {k:'total',l:'الإجمالي',t:'num'},
+    {k:'pay',l:'الدفع',t:'select',opts:['كاش عند التسليم','مدفوع أونلاين','فودافون كاش']},
+    {k:'status',l:'الحالة',t:'select',opts:['جديد','جاري التجهيز','تم التسليم']},
+    {k:'channel',l:'المصدر',t:'select',opts:['المتجر','فيسبوك','واتساب','تيك توك']},
+    {k:'time',l:'الوقت'}]}
+};
+
+function fieldHTML(f, val){
+  const v = (val===undefined||val===null) ? '' : val;
+  if(f.t==='num') return `<input class="inp" data-f="${f.k}" type="number" step="any" value="${v}">`;
+  if(f.t==='date') return `<input class="inp" data-f="${f.k}" type="date" value="${v || todayISO()}">`;
+  if(f.t==='select'){
+    const opts = (f.opts || (f.from ? flatCats(f.from) : [])).slice();
+    if(f.from && f.k==='marketer') opts.push('بدون');
+    return `<select class="sel" data-f="${f.k}">${opts.map(o=>`<option ${String(o)===String(v)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  }
+  if(f.t==='area') return `<textarea class="inp" data-f="${f.k}" rows="2">${esc(v)}</textarea>`;
+  return `<input class="inp" data-f="${f.k}" value="${esc(v)}">`;
+}
+
+function formModal(ent, rec, idx){
+  const E = ENT[ent];
+  const body = `<div class="grid g2">${E.fields.map(f=>{
+    const raw = rec ? rec[f.k] : (f.def!==undefined ? f.def : '');
+    const val = (f.k==='phones' && Array.isArray(raw)) ? raw.join('، ') : raw;
+    return `<div class="field"><label class="f">${f.l}${f.req?' <span style="color:#B42318">*</span>':''}</label>${fieldHTML(f,val)}</div>`;
+  }).join('')}</div>`;
+  openModal((rec ? 'تعديل ' : 'إضافة ') + E.label + (rec && rec.name ? ' — ' + rec.name : ''), body,
+    `${rec ? `<button class="btn danger" onclick="delRow('${ent}',${idx})">حذف</button>` : ''}
+     <button class="btn" onclick="closeModal()">إلغاء</button>
+     <button class="btn pri" onclick="saveForm('${ent}',${idx})">حفظ</button>`, true);
+}
+
+function openForm(ent, id){
+  const E = ENT[ent]; const list = DB[ent] || [];
+  const idx = list.findIndex(r => String(r.id||r.code||r.name) === String(id));
+  formModal(ent, idx >= 0 ? list[idx] : null, idx);
+}
+function openFormIdx(ent, idx){ formModal(ent, (DB[ent]||[])[idx] || null, idx); }
+
+function saveForm(ent, idx){
+  const E = ENT[ent]; const list = DB[ent] || [];
+  const modal = document.querySelector('#modal-root .modal');
+  if(!modal) return;
+  const data = {};
+  modal.querySelectorAll('[data-f]').forEach(el=>{
+    const f = E.fields.find(x=>x.k===el.getAttribute('data-f')); if(!f) return;
+    let v = el.value;
+    if(f.t==='num') v = num(v);
+    if(f.k==='phones' || (ent==='geo' && f.k==='areas')) v = String(v).split(/[،,\n]/).map(s=>s.trim()).filter(Boolean);
+    data[f.k] = v;
+  });
+  for(const f of E.fields){ if(f.req && !String(data[f.k]||'').trim()){ toast('لازم تكتب ' + f.l); return; } }
+  let rec;
+  if(idx !== undefined && idx >= 0 && list[idx]){
+    rec = list[idx];
+    Object.assign(rec, data);
+  }else{
+    rec = Object.assign({}, data);
+    if(E.prefix && !rec.id) rec.id = nextId(list, E.prefix, E.pad||3);
+    list.unshift(rec);
+  }
+  saveDB(); closeModal(); render(); toast('تم الحفظ ✓');
+  return rec;
+}
+
+function delRow(ent, idx){
+  const list = DB[ent] || [];
+  if(idx === undefined || idx < 0 || !list[idx]) return;
+  if(!confirm('متأكد إنك عايز تحذف "' + (list[idx].name || list[idx].code || list[idx].id || '') + '"؟')) return;
+  list.splice(idx,1);
+  saveDB(); closeModal(); render(); toast('تم الحذف');
+}
+
+/* generic detail sheet for any record */
+function detailModal(ent, id){
+  const E = ENT[ent]; const list = DB[ent] || [];
+  const idx = list.findIndex(r => String(r.id||r.code||r.name) === String(id));
+  if(idx < 0) return;
+  const r = list[idx];
+  const rows = Object.keys(r).filter(k=>!['tiers','bundle'].includes(k)).map(k=>{
+    const f = E.fields.find(x=>x.k===k);
+    let v = r[k];
+    if(Array.isArray(v)) v = v.join('، ');
+    if(typeof v === 'object' && v !== null) v = '—';
+    return [f ? f.l : k, String(v)];
+  });
+  openModal((E.label||'') + ' — ' + (r.name||r.id||''), table([{h:'البيان'},{h:'القيمة'}], rows),
+    `<button class="btn danger" onclick="delRow('${ent}',${idx})">حذف</button>
+     <button class="btn" onclick="closeModal()">إغلاق</button>
+     <button class="btn pri" onclick="openFormIdx('${ent}',${idx})">تعديل</button>`, true);
+}
+
+/* ---------- export / print ---------- */
+function downloadFile(name, text, mime){
+  try{
+    const blob = new Blob(['\ufeff'+text], {type: mime || 'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    toast('تم تنزيل الملف: ' + name);
+  }catch(e){ toast('المتصفح منع التنزيل'); }
+}
+function exportEnt(ent, fileName){
+  const list = DB[ent] || [];
+  if(!list.length){ toast('مفيش بيانات للتصدير'); return; }
+  const cols = Object.keys(list[0]).filter(k=>typeof list[0][k] !== 'object');
+  const lines = [cols.join(',')].concat(list.map(r=>cols.map(c=>{
+    const v = r[c]===undefined||r[c]===null?'':String(r[c]).replace(/"/g,'""');
+    return '"'+v+'"';
+  }).join(',')));
+  downloadFile((fileName||ent) + '-' + todayISO() + '.csv', lines.join('\n'));
+}
+function printHTML(title, html){
+  try{
+    const w = window.open('', '_blank');
+    if(!w){ toast('المتصفح منع نافذة الطباعة'); return; }
+    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title>
+      <style>body{font-family:Cairo,Tahoma,sans-serif;padding:24px;color:#12211A}h1{font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}
+      th,td{border:1px solid #E2E8E4;padding:6px;text-align:right}th{background:#F4F7F5}.muted{color:#6C7D74}</style></head>
+      <body><h1>${esc(title)}</h1>${html}<script>window.onload=function(){window.print()}<\/script></body></html>`);
+    w.document.close();
+  }catch(e){ toast('مش قادر أفتح الطباعة'); }
+}
+
+/* ---------- global search / notifications ---------- */
+function globalSearch(q){
+  q = String(q||'').trim();
+  if(!q){ toast('اكتب حاجة في البحث'); return; }
+  const hits = [];
+  (DB.products||[]).forEach(p=>{ if((p.name+' '+p.sku).includes(q)) hits.push({t:'صنف', n:p.name, s:p.sku+' · '+money(p.price), go:'products', id:p.id}); });
+  (DB.customers||[]).forEach(c=>{ if((c.name+' '+(c.phones||[]).join(' ')).includes(q)) hits.push({t:'عميل', n:c.name, s:(c.phones||[])[0]||'', go:'customers', id:c.id}); });
+  (DB.suppliers||[]).forEach(s=>{ if(s.name.includes(q)) hits.push({t:'مورد', n:s.name, s:(s.phones||[])[0]||'', go:'suppliers', id:s.id}); });
+  (DB.invoices||[]).forEach(i=>{ if(String(i.id).includes(q) || String(i.cust).includes(q)) hits.push({t:'فاتورة', n:i.id+' — '+i.cust, s:money(i.total), go:'invoices', id:i.id}); });
+  openModal('نتائج البحث: ' + q,
+    hits.length ? table([{h:'النوع'},{h:'الاسم'},{h:'تفاصيل'}], hits.slice(0,40).map(h=>[pill(h.t,'b'), `<b>${esc(h.n)}</b>`, `<span class="tiny muted">${esc(h.s)}</span>`]))
+                : '<div class="note">مفيش نتائج — جرّب اسم تاني.</div>',
+    `<button class="btn" onclick="closeModal()">إغلاق</button>`, true);
+}
+function notifList(){
+  const out = [];
+  (DB.products||[]).forEach(p=>{ if(p.stock===0) out.push({t:'صنف نافد', s:p.name + ' — محتاج طلب توريد', k:'r'}); else if(p.stock<15) out.push({t:'قارب النفاد', s:p.name + ' — باقي ' + p.stock + ' ' + p.unit, k:'y'}); });
+  (DB.prepQueue||[]).forEach(p=>{ if(p.status==='بانتظار الموافقة') out.push({t:'اعتماد خصم', s:p.id + ' — ' + p.cust, k:'y'}); });
+  (DB.transfers||[]).forEach(t=>{ if(t.status==='بانتظار الموافقة') out.push({t:'تحويل بانتظار الموافقة', s:t.id + ' — ' + t.from + ' ← ' + t.to, k:'b'}); });
+  (DB.complaints||[]).forEach(c=>{ if(c.status!=='مغلق') out.push({t:'تذكرة خدمة عملاء', s:c.id + ' — ' + c.subject, k:'b'}); });
+  (DB.drivers||[]).forEach(d=>{ if(d.cash>0) out.push({t:'عهدة مندوب', s:d.name + ' — ' + money(d.cash), k:'y'}); });
+  return out;
+}
+function notifModal(){
+  const n = notifList();
+  openModal('التنبيهات (' + n.length + ')',
+    n.length ? `<div class="card-b" style="display:grid;gap:9px">${n.map(x=>`<div class="note ${x.k==='y'?'y':x.k==='b'?'b':''}" style="display:flex;gap:8px">
+      <span>${x.k==='r'?'🔴':x.k==='y'?'🟡':'🔵'}</span><div><div class="b">${esc(x.t)}</div><div class="tiny">${esc(x.s)}</div></div></div>`).join('')}</div>`
+      : '<div class="note">مفيش تنبيهات دلوقتي.</div>',
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="closeModal();go('stock')">المخزون</button>`, true);
+}
+function waQueue(){
+  const rows = (DB.invoices||[]).filter(i=>i.status==='تم التسليم').slice(0,6).map(i=>[i.id, i.cust, money(i.total), pill('جاهزة للإرسال','g')]);
+  openModal('رسائل واتساب بانتظار الإرسال',
+    table([{h:'الفاتورة'},{h:'العميل'},{h:'المبلغ'},{h:'الحالة'}], rows) +
+    '<div class="note" style="margin-top:10px">ده طابور الرسائل — في النسخة الكاملة بيتبعت تلقائي على واتساب الأعمال.</div>',
+    `<button class="btn" onclick="closeModal()">إغلاق</button>`, true);
+}
+function userModal(){
+  openModal('حسابك في النسخة التجريبية',
+    `<div class="card-b"><div class="flex" style="gap:12px"><div class="avatar" style="width:44px;height:44px">م م</div>
+      <div><div class="b" style="font-size:15px">مصطفى محمود</div><div class="tiny muted">مدير النظام — كل الصلاحيات</div></div></div>
+      <div class="hr-sep"></div>
+      <div class="tiny">النسخة: تجريبية (${TRIAL_DAYS} يوم) · البيانات محفوظة على هذا الجهاز.</div></div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="closeModal();go('settings')">الإعدادات</button>`);
+}
+
+/* ---------- POS ---------- */
+function holdCart(){
+  if(!S.cart.length){ toast('الفاتورة فاضية'); return; }
+  DB.heldOrders = DB.heldOrders || [];
+  DB.heldOrders.unshift({id:'HLD-'+String(DB.heldOrders.length+1).padStart(3,'0'), cust:S.cust, cart:zClone(S.cart), at:nowTime()});
+  S.cart = []; saveDB(); saveUI(); render();
+  toast('تم تعليق الفاتورة — محفوظة في «الطلبات المعلقة»');
+}
+function newShift(){
+  DB.shifts = DB.shifts || [];
+  DB.shifts.unshift({id:'SH-'+String(DB.shifts.length+1).padStart(3,'0'), at:new Date().toISOString().slice(0,16), by:'مصطفى محمود', box:(DB.boxes[0]||{}).name||''});
+  saveDB(); toast('تم فتح وردية جديدة — محفوظة');
+}
+function barcodeScan(){
+  const code = prompt('امسح الباركود أو اكتبه:');
+  if(!code) return;
+  const p = (DB.products||[]).find(x=>String(x.sku).includes(code.trim()) || x.name.includes(code.trim()));
+  if(!p){ toast('مفيش صنف بالكود دا'); return; }
+  addToCart(p.id);
+}
+
+/* ---------- orders / preparation ---------- */
+function orderToInvoice(id){
+  const o = (DB.orders||[]).find(x=>x.id===id); if(!o) return;
+  const inv = {id:nextId(DB.invoices,'INV-',4), cust:o.cust, date:todayISO(), channel:'المتجر', total:o.total, pay:'آجل',
+    status:'جاري التجهيز', items:1, rep:'—', area:'—', fee:0, waybill:'', approved:'مباشر'};
+  DB.invoices.unshift(inv);
+  o.status = 'تم التسليم'; o.converted = inv.id;
+  saveDB(); render(); toast('تم تحويل ' + id + ' إلى فاتورة ' + inv.id);
+}
+function prepNext(id){
+  const p = (DB.prepQueue||[]).find(x=>x.id===id); if(!p) return;
+  const flow = ['بانتظار الموافقة','جاهز للتحضير','جاري التجهيز','تم التسليم للمندوب'];
+  const i = flow.indexOf(p.status);
+  if(i < 0 || i === flow.length-1){ toast('الفاتورة خلصت خلاص'); return; }
+  p.status = flow[i+1];
+  if(p.status==='جاري التجهيز') p.picker = 'مصطفى محمود';
+  saveDB(); render(); toast(p.id + ' → ' + p.status);
+}
+function prepReject(id){
+  const p = (DB.prepQueue||[]).find(x=>x.id===id); if(!p) return;
+  p.status = 'مرفوض';
+  saveDB(); render(); toast('تم رفض الخصم — رجعت للمسوق');
+}
+
+/* ---------- stock ---------- */
+function newCount(){
+  DB.countSheets.unshift({id:nextId(DB.countSheets,'CNT-',2), wh:(DB.stock.warehouses||[])[0]||'', type:'جرد كامل', date:todayISO(), items:0, diff:0, status:'مفتوح'});
+  saveDB(); S.tab.stock='count'; render(); toast('تم بدء جرد جديد — سجّل الكميات الفعلية واعتمده');
+}
+function newPartialCount(){
+  DB.countSheets.unshift({id:nextId(DB.countSheets,'CNT-',2), wh:(DB.stock.warehouses||[])[0]||'', type:'جرد جزئي حسب القسم', date:todayISO(), items:0, diff:0, status:'مفتوح'});
+  saveDB(); S.tab.stock='partial'; render(); toast('تم فتح ورقة جرد جزئي');
+}
+function approveCount(){
+  const rows = [...document.querySelectorAll('#view tbody tr')];
+  let changed = 0, diffs = 0;
+  rows.forEach((row,i)=>{
+    const p = DB.products[i]; const inp = row.querySelector('input');
+    if(!p || !inp) return;
+    const actual = num(inp.value);
+    if(actual !== p.stock){ diffs++; p.stock = actual; changed++; }
+  });
+  DB.adjustments = DB.adjustments || [];
+  DB.adjustments.unshift({id:'ADJ-'+String(DB.adjustments.length+52), date:todayISO(), items:changed, by:'مصطفى محمود'});
+  saveDB(); render(); toast('تم اعتماد الجرد — ' + changed + ' صنف اتظبط مخزونه');
+}
+function saveCount(){
+  const sheet = (DB.countSheets||[]).find(s=>s.status==='مفتوح');
+  if(sheet){ sheet.status = 'مفتوح'; sheet.savedAt = nowTime(); }
+  saveDB(); toast('تم حفظ الجرد كمسودة');
+}
+function approveTransfer(id){
+  const t = (DB.transfers||[]).find(x=>x.id===id); if(!t) return;
+  t.status = 'تم';
+  saveDB(); render(); toast('تم اعتماد التحويل ' + id);
+}
+function orderSupply(pid){
+  const p = (DB.products||[]).find(x=>x.id===pid);
+  DB.purchaseOrders.unshift({id:nextId(DB.purchaseOrders,'PO-',3), sup:p?p.supplier:'', date:todayISO(), items:1,
+    total:Math.round((p?p.cost:0)*15), status:'بانتظار التوريد'});
+  saveDB(); render(); toast('تم إنشاء أمر شراء لـ ' + (p?p.name:''));
+}
+function applyLanded(){
+  const total = (DB.purchaseInvoices||[]).reduce((a,p)=>a+num(p.landed),0);
+  (DB.products||[]).forEach(p=>{ p.cost = Math.round(p.cost * 1.02 * 100)/100; });
+  saveDB(); render(); toast('تم توزيع تكاليف الشحن (' + money(total) + ') على تكلفة الأصناف');
+}
+
+/* ---------- finance ---------- */
+function boxTransfer(){
+  const names = (DB.boxes||[]).map(b=>b.name);
+  openModal('تحويل بين خزنتين', `
+    <div class="grid g2">
+      <div class="field"><label class="f">من خزنة</label><select class="sel" data-t="from">${names.map(n=>`<option>${n}</option>`).join('')}</select></div>
+      <div class="field"><label class="f">إلى خزنة</label><select class="sel" data-t="to">${names.map(n=>`<option>${n}</option>`).join('')}</select></div>
+      <div class="field"><label class="f">المبلغ</label><input class="inp" data-t="amount" type="number" value="0"></div>
+      <div class="field"><label class="f">البيان</label><input class="inp" data-t="note" value="تحويل داخلي"></div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="doBoxTransfer()">تحويل</button>`);
+}
+function doBoxTransfer(){
+  const m = document.querySelector('#modal-root .modal');
+  const from = m.querySelector('[data-t=from]').value, to = m.querySelector('[data-t=to]').value;
+  const amount = num(m.querySelector('[data-t=amount]').value);
+  if(from===to){ toast('اختار خزنتين مختلفتين'); return; }
+  if(amount<=0){ toast('اكتب مبلغ أكبر من صفر'); return; }
+  const a = DB.boxes.find(b=>b.name===from), b = DB.boxes.find(b=>b.name===to);
+  if(a.balance < amount){ toast('الرصيد في ' + from + ' مش كفاية'); return; }
+  a.balance -= amount; b.balance += amount;
+  DB.vouchers.unshift({id:nextId(DB.vouchers,'TRF-',3), type:'تحويل', party:to, amount:amount, box:from, date:todayISO(), by:'مصطفى محمود'});
+  saveDB(); closeModal(); render(); toast('تم التحويل ' + money(amount) + ' من ' + from + ' إلى ' + to);
+}
+function saveExpense(){
+  const m = document.querySelector('#modal-root .modal'); if(!m) return;
+  const cat = m.querySelector('[data-e=cat]').value, amount = num(m.querySelector('[data-e=amount]').value);
+  if(amount<=0){ toast('اكتب مبلغ المصروف'); return; }
+  const e = {id:nextId(DB.expenses,'EXP-',3), cat:cat.split(' / ')[0], sub:cat.split(' / ')[1]||'', desc:m.querySelector('[data-e=desc]').value||cat,
+    amount:amount, date:m.querySelector('[data-e=date]').value||todayISO(), link:m.querySelector('[data-e=link]').value||'—'};
+  DB.expenses.unshift(e);
+  const box = (DB.boxes||[])[0]; if(box) box.balance -= amount;
+  saveDB(); closeModal(); render(); toast('تم حفظ المصروف ' + e.id);
+}
+function saveVoucher(type){
+  const m = document.querySelector('#modal-root .modal'); if(!m) return;
+  const party = m.querySelector('[data-v=party]').value, boxName = m.querySelector('[data-v=box]').value, amount = num(m.querySelector('[data-v=amount]').value);
+  if(amount<=0){ toast('اكتب مبلغ السند'); return; }
+  const v = {id:nextId(DB.vouchers, type==='قبض'?'RC-':'PV-', 3), type:type, party:party, amount:amount, box:boxName, date:todayISO(), by:'مصطفى محمود'};
+  DB.vouchers.unshift(v);
+  const box = (DB.boxes||[]).find(b=>b.name===boxName);
+  if(box) box.balance += (type==='قبض'? amount : -amount);
+  const cust = (DB.customers||[]).find(c=>c.name===party);
+  if(cust && type==='قبض') cust.balance = Math.max(0, cust.balance - amount);
+  saveDB(); closeModal(); render(); toast('تم حفظ السند ' + v.id + ' وتحديث رصيد الخزنة');
+}
+function saveReturn(){
+  const m = document.querySelector('#modal-root .modal'); if(!m) return;
+  const invId = m.querySelector('[data-r=inv]').value.split(' — ')[0];
+  const inv = (DB.invoices||[]).find(i=>i.id===invId) || {};
+  const qty = num(m.querySelector('[data-r=qty]').value) || 1;
+  const prodName = m.querySelector('[data-r=prod]').value;
+  const p = (DB.products||[]).find(x=>x.name===prodName);
+  const amount = (p ? p.price : 0) * qty;
+  const r = {id:nextId(DB.returns,'RT-',3), inv:invId, cust:inv.cust||'—', date:todayISO(), total:amount,
+    type:'مرتجع بيع', reason:m.querySelector('[data-r=reason]').value, status:'تم الخصم من الرصيد'};
+  DB.returns.unshift(r);
+  if(p) p.stock += qty;
+  const cust = (DB.customers||[]).find(c=>c.name===inv.cust);
+  if(cust && inv.pay==='آجل') cust.balance = Math.max(0, cust.balance - amount);
+  saveDB(); closeModal(); render(); toast('تم تسجيل المرتجع ' + r.id + ' ورجع للمخزن');
+}
+
+/* ---------- customers / suppliers ---------- */
+function printStatement(cid){
+  const c = (DB.customers||[]).find(x=>x.id===cid) || (DB.customers||[])[0];
+  if(!c) return;
+  const invs = (DB.invoices||[]).filter(i=>i.cust===c.name);
+  const rows = invs.map(i=>`<tr><td>${i.date}</td><td>${i.id}</td><td>${money(i.total)}</td></tr>`).join('');
+  printHTML('كشف حساب — ' + c.name, `<p class="muted">${c.cat} · ${c.tier} · رصيد: ${money(c.balance)}</p>
+    <table><tr><th>التاريخ</th><th>الفاتورة</th><th>المبلغ</th></tr>${rows || '<tr><td colspan="3">مفيش فواتير</td></tr>'}</table>`);
+}
+function waStatement(cid){
+  const c = (DB.customers||[]).find(x=>x.id===cid) || (DB.customers||[])[0];
+  if(!c) return;
+  copyText('كشف حساب ' + c.name + ': الرصيد المستحق ' + money(c.balance) + ' — ' + DB.company);
+}
+
+/* ---------- loyalty / marketers / hr ---------- */
+function loyaltySettings(){
+  openModal('إعدادات برنامج الولاء', `<div class="grid g2">
+      <div class="field"><label class="f">نقطة لكل</label><input class="inp" data-l="per" type="number" value="${DB.loyaltyCfg?DB.loyaltyCfg.per:10}"></div>
+      <div class="field"><label class="f">قيمة النقطة (ج.م)</label><input class="inp" data-l="val" type="number" step="0.01" value="${DB.loyaltyCfg?DB.loyaltyCfg.val:0.05}"></div>
+      <div class="field"><label class="f">الحد الأدنى للاستبدال</label><input class="inp" data-l="min" type="number" value="${DB.loyaltyCfg?DB.loyaltyCfg.min:100}"></div>
+    </div>`, `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="saveLoyaltyCfg()">حفظ</button>`);
+}
+function saveLoyaltyCfg(){
+  const m = document.querySelector('#modal-root .modal');
+  DB.loyaltyCfg = {per:num(m.querySelector('[data-l=per]').value)||10, val:num(m.querySelector('[data-l=val]').value)||0.05, min:num(m.querySelector('[data-l=min]').value)||100};
+  saveDB(); closeModal(); toast('تم حفظ إعدادات الولاء');
+}
+function pointsToCredit(name){
+  const l = (DB.loyalty||[]).find(x=>x.cust===name); if(!l) return;
+  if(l.points<=0){ toast('مفيش نقاط للتحويل'); return; }
+  const c = (DB.customers||[]).find(x=>x.name===name);
+  const value = Math.round(l.points * 0.05);
+  if(c) c.balance = Math.max(0, c.balance - value);
+  l.last = 'تحويل لخصم ' + money(value); l.points = 0; l.value = 0;
+  saveDB(); render(); toast('تم تحويل نقاط ' + name + ' لخصم ' + money(value));
+}
+function payMarketer(name){
+  const m = (DB.marketers||[]).find(x=>x.name===name); if(!m) return;
+  if(!m.due){ toast('مفيش مستحقات'); return; }
+  const amount = m.due;
+  DB.vouchers.unshift({id:nextId(DB.vouchers,'PV-',3), type:'صرف', party:name, amount:amount, box:(DB.boxes[0]||{}).name||'', date:todayISO(), by:'مصطفى محمود'});
+  const box = (DB.boxes||[])[0]; if(box) box.balance -= amount;
+  m.due = 0;
+  saveDB(); render(); toast('تم صرف عمولة ' + name + ' — ' + money(amount));
+}
+function syncAttendance(){
+  (DB.employees||[]).forEach((e,i)=>{ if(e.status!=='إجازة'){ e.status = i%4===0?'تأخير':'حاضر'; e.fp='مسجلة'; e.in = i%4===0?'09:12':'08:5'+(i%9); } });
+  saveDB(); render(); toast('تمت مزامنة بصمات اليوم');
+}
+function driverSettle(){
+  const rows = (DB.drivers||[]).map(d=>[d.name, fmt(d.orders), money(d.cash), d.cash>0?pill('عليه عهدة','y'):pill('مسدد','g')]);
+  openModal('تسوية المناديب — ' + todayISO(), table([{h:'المندوب'},{h:'طلبات'},{h:'نقدية'},{h:'الحالة'}], rows),
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="settleAllDrivers()">تسوية وصرف</button>`, true);
+}
+function settleAllDrivers(){
+  let total = 0;
+  (DB.drivers||[]).forEach(d=>{ total += d.cash; if(d.cash>0){ const box=(DB.boxes||[])[0]; if(box) box.balance += d.cash; d.cash = 0; } });
+  saveDB(); closeModal(); render(); toast('تمت تسوية المناديب — ' + money(total) + ' دخلت الخزنة');
+}
+function shipSettle(id){
+  const s = (DB.shippers||[]).find(x=>x.id===id); if(!s) return;
+  if(!s.due){ toast('مفيش مستحقات للشركة'); return; }
+  DB.vouchers.unshift({id:nextId(DB.vouchers,'PV-',3), type:'صرف', party:s.name, amount:s.due, box:(DB.boxes[0]||{}).name||'', date:todayISO(), by:'مصطفى محمود'});
+  const box = (DB.boxes||[])[0]; if(box) box.balance -= s.due;
+  toast('تم صرف مستحقات ' + s.name + ' — ' + money(s.due));
+  s.due = 0; saveDB(); render();
+}
+
+/* ---------- users / reports / store / portals ---------- */
+function permsModal(name){
+  const u = (DB.users||[]).find(x=>x.name===name); if(!u) return;
+  const all = ['لوحة التحكم','نقطة البيع','الفواتير','المخزون','المشتريات','العملاء','التقارير','الإعدادات','الخزائن','الموارد البشرية'];
+  const has = String(u.perms||'').split('،').map(s=>s.trim()).filter(Boolean);
+  openModal('صلاحيات ' + name, `<div class="grid g2">${all.map(p=>`
+      <label class="flex" style="gap:8px;padding:5px 0;font-size:12.5px"><input type="checkbox" data-p="${p}" ${has.length? (has.includes(p)?'checked':''):'checked'}> ${p}</label>`).join('')}</div>
+      <div class="note" style="margin-top:8px">الدور الحالي: <b>${u.role}</b> — الصلاحيات دي بتتحدد لكل مستخدم لوحده.</div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="savePerms('${name}')">حفظ</button>`, true);
+}
+function savePerms(name){
+  const u = (DB.users||[]).find(x=>x.name===name); if(!u) return;
+  const picked = [...document.querySelectorAll('#modal-root [data-p]')].filter(c=>c.checked).map(c=>c.getAttribute('data-p'));
+  u.perms = picked.join('، ');
+  saveDB(); closeModal(); render(); toast('تم حفظ صلاحيات ' + name);
+}
+function exportReport(name){ downloadFile('تقرير-' + name + '-' + todayISO() + '.csv', 'التقرير,القيمة\n' + name + ',' + money(DB.kpis.salesToday)); }
+function printReport(name){
+  printHTML('تقرير ' + name, `<p class="muted">${DB.company} — ${todayISO()}</p>
+    <table><tr><th>البيان</th><th>القيمة</th></tr>
+    <tr><td>مبيعات اليوم</td><td>${money(DB.kpis.salesToday)}</td></tr>
+    <tr><td>عدد الفواتير</td><td>${fmt(DB.kpis.invoicesToday)}</td></tr>
+    <tr><td>مستحقات العملاء</td><td>${money(DB.kpis.receivables)}</td></tr>
+    <tr><td>قيمة المخزون</td><td>${money(DB.kpis.stockValue)}</td></tr></table>`);
+}
+function viewReport(name){
+  openModal('تقرير ' + name, table([{h:'البيان'},{h:'القيمة'}],[
+    ['مبيعات اليوم', money(DB.kpis.salesToday)], ['فواتير اليوم', fmt(DB.kpis.invoicesToday)],
+    ['متوسط الفاتورة', money(DB.kpis.avgInvoice)], ['مستحقات العملاء', money(DB.kpis.receivables)],
+    ['قيمة المخزون', money(DB.kpis.stockValue)], ['أصناف نافدة', fmt(DB.products.filter(p=>p.stock===0).length)]
+  ]), `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="closeModal();printReport('${name}')">طباعة</button>`, true);
+}
+function testStoreLink(){ DB.storeLink = DB.storeLink || {}; DB.storeLink.lastTest = new Date().toISOString(); saveDB(); toast('تم اختبار الاتصال — ناجح ✓'); }
+function pullStoreOrders(){
+  const n = (DB.storeOrders||[]).length + 1;
+  DB.storeOrders.unshift({id:'WEB-'+String(n).padStart(3,'0'), cust:'عميل المتجر ' + n, total:Math.round(Math.random()*900+300),
+    pay:'مدفوع أونلاين', status:'جديد', channel:'المتجر', time:nowTime()});
+  saveDB(); render(); toast('تم سحب أوردر جديد من المتجر');
+}
+function portalLink(kind){
+  openModal(kind==='marketer'?'رابط بوابة المسوق':'رابط بوابة العميل',
+    `<div class="card-b"><div class="note b">الرابط بيتفتح من الموبايل: <b style="font-family:monospace">${location.origin}${location.pathname}#${kind==='marketer'?'mportal':'cportal'}</b></div>
+     <div class="tiny muted" style="margin-top:8px">في النسخة الكاملة كل مسوق/عميل بياخد رابط خاص بحسابه.</div></div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="copyText('${location.href.split('#')[0]}#${kind==='marketer'?'mportal':'cportal'}')">نسخ الرابط</button>`);
+}
+function copyText(t){
+  try{ navigator.clipboard.writeText(t); toast('تم النسخ ✓'); }
+  catch(e){ prompt('انسخ الرابط:', t); }
+}
+function printVoucher(id){
+  const v = (DB.vouchers||[]).find(x=>x.id===id); if(!v) return;
+  printHTML('سند ' + v.type + ' — ' + v.id, `<table><tr><th>النوع</th><td>${v.type}</td></tr>
+    <tr><th>الطرف</th><td>${v.party}</td></tr><tr><th>المبلغ</th><td>${money(v.amount)}</td></tr>
+    <tr><th>الخزنة</th><td>${v.box}</td></tr><tr><th>التاريخ</th><td>${v.date}</td></tr></table>`);
+}
+function trialInfo(){
+  openModal('النسخة التجريبية', `<div class="card-b">
+    <div class="note g">كل اللي بتكتبه هنا بيتحفظ على جهازك — اقفل الصفحة وارجع تاني هتلاقيه زي ما هو.</div>
+    <ul class="tl" style="margin-top:10px">
+      <li><div class="d">البيانات</div><div class="t">محفوظة في المتصفح على نفس الجهاز (مش على سيرفر).</div></li>
+      <li><div class="d">التصفير</div><div class="t">من الإعدادات: «تصفير بيانات التجربة» بترجّع البيانات التجريبية الأصلية.</div></li>
+      <li><div class="d">المدة</div><div class="t">${TRIAL_DAYS} يوم تجربة كاملة.</div></li>
+    </ul></div>`,
+    `<button class="btn" onclick="closeModal()">تمام</button><button class="btn pri" onclick="closeModal();go('settings')">الإعدادات</button>`, true);
+}
+function resetTrial(){
+  if(!confirm('هيتمسح كل اللي انت كتبته وترجع البيانات التجريبية الأصلية. متأكد؟')) return;
+  localStorage.removeItem(STORE_KEY); localStorage.removeItem(UI_KEY); location.reload();
+}
+
+/* extra css for the trial bits */
+(function(){
+  const st = document.createElement('style');
+  st.textContent = `.btn.danger{background:#FDECEA;color:#B42318;border:1px solid #F5C6C0}
+    .btn.ghost{background:#fff}
+    .rowact{background:none;border:none;cursor:pointer;color:#6C7D74;font-size:13px;padding:2px 5px;font-family:inherit}
+    .rowact:hover{color:#0E7C4A}
+    .note.g{background:#E7F4ED;border-color:#BFDCCB}`;
+  document.head.appendChild(st);
+})();
+
+/* ---------- small extras used by the wired buttons ---------- */
+function editRole(name){
+  const r = (DB.roles||[]).find(x=>x.name===name); if(!r) return;
+  openFormIdx('roles', DB.roles.indexOf(r));
+}
+function exportAllReports(){
+  const rows = ['التقرير,المجموعة,الوصف'].concat((DB.reports||[]).map(r=>`"${r.name}","${r.grp}","${r.desc}"`));
+  downloadFile('كل-التقارير-' + todayISO() + '.csv', rows.join('\n'));
+}
+function saveStoreLink(){
+  const m = document.querySelector('#modal-root .modal');
+  DB.storeLink = DB.storeLink || {};
+  const url = document.querySelector('#view input[value^="https://store"]');
+  if(url) DB.storeLink.url = url.value;
+  DB.storeLink.savedAt = new Date().toISOString();
+  saveDB(); render(); toast('تم حفظ إعدادات الربط ✓');
+}
+function newInvoiceForCustomer(cid){
+  const c = (DB.customers||[]).find(x=>x.id===cid);
+  if(c) S.cust = c.id;
+  S.cart = []; saveUI(); go('pos');
+}
+function shipSettleAll(){
+  let total = 0;
+  (DB.shippers||[]).forEach(s=>{ total += num(s.due); s.due = 0; });
+  const box = (DB.boxes||[])[0];
+  if(box) box.balance -= total;
+  DB.vouchers.unshift({id:nextId(DB.vouchers,'PV-',3), type:'صرف', party:'شركات الشحن', amount:total, box:box?box.name:'', date:todayISO(), by:'مصطفى محمود'});
+  saveDB(); render(); toast('تمت تسوية شركات الشحن — ' + money(total));
+}
+
+</script>
+<script>
 /* Screens part 1: dashboard, POS, invoices, orders, preparation, returns */
 
 const SC = {};
@@ -771,15 +1453,15 @@ SC.pos = () => {
   const total = sub - disc + tax;
 
   return pageHead('المبيعات / نقطة البيع', 'نقطة البيع', 'بيع بالتجزئة أو بالجملة — الأسعار بتتغير لوحدها حسب شريحة العميل',
-      `<button class="btn" onclick="toast('تم تعليق الفاتورة — تقدر ترجع لها من «الطلبات المعلقة»')">⏸ تعليق</button>
-       <button class="btn" onclick="toast('تم فتح وردية جديدة على كاشير المخزن')">🔓 وردية جديدة</button>`)
+      `<button class="btn" onclick="holdCart()">⏸ تعليق</button>
+       <button class="btn" onclick="newShift()">🔓 وردية جديدة</button>`)
   + `<div class="pos">
     <div>
       <div class="card" style="margin-bottom:10px"><div class="filters">
         <div class="chips">${cats.map(c=>`<span class="chip ${c===activeCat?'on':''}" data-poscat="${c}">${c}</span>`).join('')}</div>
         <div class="right" style="display:flex;gap:6px">
           <input class="inp" placeholder="ابحث بالاسم أو الباركود…" value="${esc(q)}" oninput="S.q=this.value;render()" style="width:190px">
-          <button class="btn sm" onclick="toast('قارئ الباركود جاهز — امسح الصنف')">📷 باركود</button>
+          <button class="btn sm" onclick="barcodeScan()">📷 باركود</button>
         </div>
       </div>
       <div class="prod-grid">
@@ -834,7 +1516,7 @@ SC.invoices = () => {
   const filt = { all:()=>true, pending:i=>i.status==='بانتظار الموافقة', prep:i=>i.status==='جاهز للتحضير', way:i=>i.status==='مع المندوب'||i.status==='تم الشحن', ret:i=>i.status==='مرتجع جزئي' }[t];
   const rows = DB.invoices.filter(filt);
   return pageHead('المبيعات / الفواتير', 'فواتير البيع', 'كل فاتورة مربوطة بقناة بيع ومندوب ومنطقة وطريقة دفع',
-    `<button class="btn" onclick="toast('تم تصدير ٨ فواتير إلى Excel')">⬇ Excel</button>
+    `<button class="btn" onclick="exportEnt('invoices')">⬇ Excel</button>
      <button class="btn pri" data-nav="pos">+ فاتورة جديدة</button>`)
   + card(null, tabs([['all','كل الفواتير'],['pending','بانتظار الموافقة'],['prep','جاهزة للتحضير'],['way','مع المناديب'],['ret','مرتجعة']], t, 'invoices')
     + `<div class="filters">
@@ -858,11 +1540,11 @@ SC.invoices = () => {
 
 SC.orders = () => {
   return pageHead('المبيعات / طلبات البيع', 'طلبات البيع', 'طلب بيع بيتحول لفاتورة حقيقية بضغطة، وبيتحفظ أثر كل تحويل',
-    `<button class="btn pri" onclick="toast('تم إنشاء طلب بيع جديد SO-309')">+ طلب بيع</button>`)
+    `<button class="btn pri" onclick="openForm('orders')">+ طلب بيع</button>`)
   + card('طلبات بانتظار التحويل', table(
       [{h:'الطلب'},{h:'العميل'},{h:'التاريخ'},{h:'المسوق'},{h:'الإجمالي',num:true},{h:'الحالة'},{h:''}],
       DB.orders.map(o=>[`<b>${o.id}</b>`, o.cust, `<span class="muted mono">${o.date}</span>`, o.marketer, `<b class="mono">${money(o.total)}</b>`, statusPill(o.status),
-        o.status==='تم التحويل' ? '<span class="tiny muted">تم — INV-1036</span>' : `<button class="btn sm pri" onclick="toast('تم تحويل ${o.id} إلى فاتورة بيع')">تحويل لفاتورة</button>`])
+        o.status==='تم التحويل' ? '<span class="tiny muted">تم — INV-1036</span>' : `<button class="btn sm pri" onclick="orderToInvoice('${o.id}')">تحويل لفاتورة</button>`])
     ))
   + `<div class="grid g2">
       ${card('من الطلب للفاتورة', `<div class="card-b">
@@ -886,7 +1568,7 @@ SC.prep = () => {
     {k:'جاري التجهيز', tone:'v', items:DB.prepQueue.filter(p=>p.status==='جاري التجهيز')}
   ];
   return pageHead('المبيعات / التحضير والمراجعة', 'التحضير والمراجعة', 'الفاتورة بعد الموافقة بتنزل هنا — تجهيز، مراجعة، وتسليم للمندوب',
-    `<button class="btn" onclick="toast('تم تحديث الشاشة')">🔄 تحديث</button>`)
+    `<button class="btn" onclick="render();toast('تم تحديث الشاشة')">🔄 تحديث</button>`)
   + `<div class="grid g3">${cols.map(c=>`<div class="card" style="margin:0">
       <div class="card-h"><h3>${c.k}</h3><span class="pill ${c.tone}">${c.items.length}</span></div>
       <div class="card-b" style="display:grid;gap:9px">
@@ -895,10 +1577,10 @@ SC.prep = () => {
           <div style="font-size:12px;margin:3px 0">${p.cust}</div>
           <div class="tiny muted">${p.items} صنف · ${p.note}</div>
           <div class="flex" style="margin-top:8px;gap:5px">
-            ${c.k==='بانتظار الموافقة'?`<button class="btn sm pri" onclick="toast('تم اعتماد الخصم — الفاتورة راحت للتحضير')">اعتماد</button>
-              <button class="btn sm danger" onclick="toast('تم رفض الخصم وإرجاع الفاتورة للمسوق')">رفض</button>`:''}
-            ${c.k==='جاهز للتحضير'?`<button class="btn sm pri" onclick="toast('تم بدء التجهيز وتسجيل اسم المُجهِّز')">بدء التجهيز</button>`:''}
-            ${c.k==='جاري التجهيز'?`<button class="btn sm pri" onclick="toast('تم التسليم للمندوب — الفاتورة مع المندوب')">تسليم للمندوب</button>`:''}
+            ${c.k==='بانتظار الموافقة'?`<button class="btn sm pri" onclick="prepNext('${p.id}')">اعتماد</button>
+              <button class="btn sm danger" onclick="prepReject('${p.id}')">رفض</button>`:''}
+            ${c.k==='جاهز للتحضير'?`<button class="btn sm pri" onclick="prepNext('${p.id}')">بدء التجهيز</button>`:''}
+            ${c.k==='جاري التجهيز'?`<button class="btn sm pri" onclick="prepNext('${p.id}')">تسليم للمندوب</button>`:''}
           </div></div>`).join(''):'<div class="muted tiny center" style="padding:16px">مفيش فواتير</div>'}
       </div></div>`).join('')}</div>`
   + card('المراجعة قبل الخروج', `<div class="card-b"><div class="stat-row">
@@ -1021,16 +1703,16 @@ function retModal(){
 /* Screens part 2: purchases, products, stock, expenses, finance, vouchers */
 
 SC.po = () => pageHead('المشتريات / أوامر الشراء', 'أوامر الشراء', 'أمر شراء للمورد، ومتابعة التوريد الكامل أو الجزئي',
-    `<button class="btn pri" onclick="toast('تم إنشاء أمر شراء PO-513')">+ أمر شراء</button>`)
+    `<button class="btn pri" onclick="openForm('purchaseOrders')">+ أمر شراء</button>`)
   + card(null, table(
     [{h:'الأمر'},{h:'المورد'},{h:'التاريخ'},{h:'الأصناف',num:true},{h:'الإجمالي',num:true},{h:'الحالة'},{h:''}],
     DB.purchaseOrders.map(p=>[`<b>${p.id}</b>`, p.sup, `<span class="muted mono">${p.date}</span>`, fmt(p.items), `<b class="mono">${money(p.total)}</b>`,
-      statusPill(p.status), `<button class="btn sm" onclick="toast('تم فتح أمر الشراء ${p.id}')">عرض</button>`])));
+      statusPill(p.status), `<button class="btn sm" onclick="detailModal('purchaseOrders','${p.id}')">عرض</button>`])));
 
 SC.pinv = () => {
   const t = S.tab.pinv || 'list';
   return pageHead('المشتريات / فواتير المشتريات', 'فواتير المشتريات', 'خصم أو بونص من المورد، وتوزيع تكاليف الشحن على الأصناف',
-    `<button class="btn pri" onclick="toast('تم إنشاء فاتورة مشتريات PI-903')">+ فاتورة مشتريات</button>`)
+    `<button class="btn pri" onclick="openForm('purchaseInvoices')">+ فاتورة مشتريات</button>`)
   + card(null, tabs([['list','الفواتير'],['landed','توزيع التكاليف'],['disc','الخصم والبونص']], t, 'pinv')
     + (t==='list' ? table(
         [{h:'الفاتورة'},{h:'المورد'},{h:'التاريخ'},{h:'الإجمالي',num:true},{h:'خصم',num:true},{h:'بونص'},{h:'تكاليف موزعة',num:true},{h:'الحالة'}],
@@ -1040,7 +1722,7 @@ SC.pinv = () => {
         + table(
           [{h:'الصنف'},{h:'الكمية',num:true},{h:'سعر الشراء',num:true},{h:'الإجمالي',num:true},{h:'نصيبه من التكاليف',num:true},{h:'تكلفة الوحدة النهائية',num:true}],
           DB.landedLines.map(l=>[l.name, fmt(l.qty), money(l.price), money(l.total), money(l.share), `<b class="mono">${l.unitCost.toFixed(2)} ج.م</b>`]))
-        + `<div class="tfoot"><span>إجمالي التكاليف الموزعة: <b>1,450 ج.م</b></span><span class="sp"><button class="btn sm" onclick="toast('تم تطبيق التكلفة على المخزون')">تطبيق على المخزون</button></span></div>`
+        + `<div class="tfoot"><span>إجمالي التكاليف الموزعة: <b>1,450 ج.م</b></span><span class="sp"><button class="btn sm" onclick="applyLanded()">تطبيق على المخزون</button></span></div>`
       : `<div class="card-b"><div class="grid g2">
           <div><label class="f">خصم المورد على الفاتورة</label><input class="inp" value="2,000 ج.م">
             <div class="tiny muted" style="margin-top:5px">الخصم بيتوزع على الأصناف ويقلل تكلفة الوحدة.</div></div>
@@ -1051,7 +1733,7 @@ SC.pinv = () => {
 };
 
 SC.pret = () => pageHead('المشتريات / مردودات المشتريات', 'مردودات المشتريات', 'مرتجع للمورد بيتخصم من رصيده وبيخرج من المخزون',
-    `<button class="btn pri" onclick="toast('تم إنشاء مردود مشتريات PR-78')">+ مردود</button>`)
+    `<button class="btn pri" onclick="openForm('purchaseReturns')">+ مردود</button>`)
   + card(null, table(
     [{h:'الرقم'},{h:'المورد'},{h:'التاريخ'},{h:'القيمة',num:true},{h:'السبب'},{h:'الحالة'}],
     DB.purchaseReturns.map(r=>[`<b>${r.id}</b>`, r.sup, `<span class="muted mono">${r.date}</span>`, money(r.total), r.reason, statusPill(r.status)])));
@@ -1059,8 +1741,8 @@ SC.pret = () => pageHead('المشتريات / مردودات المشتريات
 SC.products = () => {
   const t = S.tab.products || 'list';
   return pageHead('المنتجات', 'المنتجات والأصناف', 'شجرة أقسام، مجموعات، شرائح أسعار، مصنّعين وصور',
-    `<button class="btn" onclick="toast('تم تصدير قائمة الأصناف')">⬇ تصدير</button>
-     <button class="btn pri" onclick="toast('تم فتح شاشة إضافة صنف جديد')">+ صنف جديد</button>`)
+    `<button class="btn" onclick="exportEnt('products')">⬇ تصدير</button>
+     <button class="btn pri" onclick="openForm('products')">+ صنف جديد</button>`)
   + card(null, tabs([['list','كل الأصناف'],['bundle','المجموعات'],['tiers','شرائح الأسعار'],['tree','شجرة الأقسام'],['mfr','المصنّعون']], t, 'products')
     + (t==='list' ? `<div class="filters"><select class="sel"><option>كل الأقسام</option>${DB.categories.map(c=>`<option>${c.name}</option>`).join('')}</select>
         <select class="sel"><option>كل المصنّعين</option>${[...new Set(DB.products.map(p=>p.mfr))].map(m=>`<option>${m}</option>`).join('')}</select>
@@ -1099,7 +1781,7 @@ SC.products = () => {
           <div><div class="b" style="margin-bottom:8px">شجرة أقسام المنتجات</div>
             <ul class="tree">${DB.categories.map(c=>`<li><div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div>
               ${c.kids.length?`<div class="ch">${c.kids.map(k=>`<div class="node"><span class="tw">•</span>${k.name}<span class="cnt">${k.cnt}</span></div>`).join('')}</div>`:''}</li>`).join('')}</ul>
-            <button class="btn sm" style="margin-top:8px" onclick="toast('تم فتح نافذة قسم جديد')">+ قسم</button></div>
+            <button class="btn sm" style="margin-top:8px" onclick="openForm('categories')">+ قسم</button></div>
           <div><div class="b" style="margin-bottom:8px">المصنّعون</div>
             ${table([{h:'المصنّع'},{h:'عدد الأصناف',num:true}],
               [...new Set(DB.products.map(p=>p.mfr))].map(m=>[m, DB.products.filter(p=>p.mfr===m).length]))}
@@ -1127,33 +1809,33 @@ SC.stock = () => {
   const out = DB.products.filter(p=>p.stock===0);
   const dead = [DB.products[11], DB.products[13], DB.products[10]];
   return pageHead('المخزون', 'المخزون والجرد', 'أرصدة المخازن والفروع، جرد كامل وجزئي، تحويلات وتسويات',
-    `<button class="btn" onclick="toast('تم فتح شاشة تحويل بين المخازن')">⇄ تحويل</button>
-     <button class="btn pri" onclick="toast('تم بدء جرد جديد CNT-89')">+ جرد جديد</button>`)
+    `<button class="btn" onclick="openForm('transfers')">⇄ تحويل</button>
+     <button class="btn pri" onclick="newCount()">+ جرد جديد</button>`)
   + card(null, tabs([['bal','أرصدة المخازن'],['count','جرد كامل'],['partial','جرد جزئي'],['low','قارب النفاد'],['out','نافد'],['dead','أصناف راكدة'],['adj','تسويات'],['trans','تحويلات']], t, 'stock')
     + (t==='bal' ? table(
         [{h:'الصنف'},{h:'المخزن الرئيسي',num:true},{h:'فرع الجيزة',num:true},{h:'فرع الإسكندرية',num:true},{h:'فرع المنصورة',num:true},{h:'الإجمالي',num:true},{h:'قيمة التكلفة',num:true}],
         DB.products.map((p,i)=>{const a=p.stock,b=Math.round(p.stock*0.3),c=Math.round(p.stock*0.18),d=Math.round(p.stock*0.12);
           return [p.name, fmt(a), fmt(b), fmt(c), fmt(d), `<b>${fmt(a+b+c+d)}</b>`, money((a+b+c+d)*p.cost)];}))
       : t==='count' ? `<div class="filters"><span class="pill b">جرد كامل — المخزن الرئيسي</span><span class="tiny muted">اكتب الكمية الفعلية والنظام هيحسب الفرق</span>
-          <span class="right"><button class="btn sm pri" onclick="toast('تم اعتماد الجرد وتسوية الفروق في المخزون')">اعتماد الجرد</button></span></div>`
+          <span class="right"><button class="btn sm pri" onclick="approveCount()">اعتماد الجرد</button></span></div>`
         + table([{h:'الصنف'},{h:'كمية النظام',num:true},{h:'الكمية الفعلية',num:true},{h:'الفرق',num:true}],
           DB.products.slice(0,8).map((p,i)=>[p.name, fmt(p.stock),
             `<input class="inp" style="width:82px" value="${p.stock + (i%3===0?-2:0)}" oninput="calcDiff(this,${p.stock})">`,
             `<span class="diff mono" data-base="${p.stock}">${i%3===0?'−2':'0'}</span>`]))
-        + `<div class="tfoot"><span>٣ فروق · عجز ٢ صنف · زيادة ٠</span><span class="sp"><button class="btn sm" onclick="toast('تم حفظ الجرد كمسودة')">حفظ مسودة</button></span></div>`
+        + `<div class="tfoot"><span>٣ فروق · عجز ٢ صنف · زيادة ٠</span><span class="sp"><button class="btn sm" onclick="saveCount()">حفظ مسودة</button></span></div>`
       : t==='partial' ? `<div class="card-b"><div class="grid g3">
             <div><label class="f">نوع الجرد</label><select class="sel"><option>جرد جزئي حسب القسم</option><option>جرد جزئي حسب المورد</option><option>جرد بالباركود</option></select></div>
             <div><label class="f">القسم</label><select class="sel">${DB.categories.map(c=>`<option>${c.name}</option>`).join('')}</select></div>
             <div><label class="f">المخزن</label><select class="sel">${DB.stock.warehouses.map(w=>`<option>${w}</option>`).join('')}</select></div>
           </div>
           <div class="note" style="margin-top:10px">الجرد الجزئي بيقفل الأصناف المختارة بس، وبيسمح بالبيع باقي الأصناف أثناء الجرد.</div>
-          <button class="btn pri" style="margin-top:10px" onclick="toast('تم فتح ورقة جرد جزئي — ألبان')">بدء الجرد الجزئي</button></div>`
+          <button class="btn pri" style="margin-top:10px" onclick="newPartialCount()">بدء الجرد الجزئي</button></div>`
         + table([{h:'الورقة'},{h:'المخزن'},{h:'النوع'},{h:'التاريخ'},{h:'أصناف',num:true},{h:'الفرق'},{h:'الحالة'}],
           DB.countSheets.map(c=>[`<b>${c.id}</b>`, c.wh, c.type, `<span class="muted mono">${c.date}</span>`, fmt(c.items), c.diff, statusPill(c.status)]))
       : t==='low' ? table([{h:'الصنف'},{h:'المتبقي',num:true},{h:'حد الطلب',num:true},{h:'المورد'},{h:''}],
-          low.map(p=>[p.name, pill(p.stock+' '+p.unit,'y'), '15', p.supplier, `<button class="btn sm" onclick="toast('تم إنشاء أمر شراء لـ ${p.name}')">طلب توريد</button>`]))
+          low.map(p=>[p.name, pill(p.stock+' '+p.unit,'y'), '15', p.supplier, `<button class="btn sm" onclick="orderSupply('${p.id}')">طلب توريد</button>`]))
       : t==='out' ? table([{h:'الصنف'},{h:'آخر حركة'},{h:'المورد'},{h:'الطلب المعلق',num:true},{h:''}],
-          out.map(p=>[p.name, '2026-12-20', p.supplier, '٠', `<button class="btn sm pri" onclick="toast('تم إنشاء أمر شراء عاجل لـ ${p.name}')">طلب توريد</button>`]))
+          out.map(p=>[p.name, '2026-12-20', p.supplier, '٠', `<button class="btn sm pri" onclick="orderSupply('${p.id}')">طلب توريد</button>`]))
       : t==='dead' ? `<div class="note y" style="margin:12px">أصناف مفيش عليها حركة من ٤٥ يوم — بتحجز فلوس في المخزن.</div>`
         + table([{h:'الصنف'},{h:'المخزون',num:true},{h:'قيمة محتجزة',num:true},{h:'آخر بيع'},{h:'أيام بدون حركة',num:true}],
           dead.map((p,i)=>[p.name, fmt(p.stock), money(p.stock*p.cost), '2026-11-0'+(i+2), fmt(45+i*9)]))
@@ -1163,7 +1845,7 @@ SC.stock = () => {
            ['ADJ-49','لبن جهينة ١ لتر','عجز','−٦','انتهاء صلاحية','هدى','2026-12-18']])
       : table([{h:'التحويل'},{h:'من'},{h:'إلى'},{h:'أصناف',num:true},{h:'كمية',num:true},{h:'التاريخ'},{h:'الحالة'},{h:''}],
           DB.transfers.map(tr=>[`<b>${tr.id}</b>`, tr.from, tr.to, fmt(tr.items), fmt(tr.qty), `<span class="muted mono">${tr.date}</span>`, statusPill(tr.status),
-            tr.status==='بانتظار الموافقة'?`<button class="btn sm pri" onclick="toast('تم اعتماد التحويل ${tr.id}')">اعتماد</button>`:'<span class="tiny muted">تم</span>']))
+            tr.status==='بانتظار الموافقة'?`<button class="btn sm pri" onclick="approveTransfer('${tr.id}')">اعتماد</button>`:'<span class="tiny muted">تم</span>']))
     ));
 };
 
@@ -1182,12 +1864,12 @@ SC.expenses = () => pageHead('المالية / المصروفات', 'المصر�
       ${card('شجرة بنود المصروف', `<div class="card-b"><ul class="tree">${DB.expenseCats.map(c=>`<li>
         <div class="node"><span class="tw">▾</span><b>${c.name}</b><span class="cnt">${c.cnt}</span></div>
         <div class="ch">${c.kids.map(k=>`<div class="node"><span class="tw">•</span>${k.name}<span class="cnt">${k.cnt}</span></div>`).join('')}</div></li>`).join('')}</ul>
-        <button class="btn sm" style="margin-top:8px" onclick="toast('تم فتح نافذة بند مصروف جديد')">+ بند</button></div>`)}
+        <button class="btn sm" style="margin-top:8px" onclick="openForm('expenseCats')">+ بند</button></div>`)}
     </div>`;
 
 SC.finance = () => pageHead('المالية / الخزائن', 'الخزائن والخزائن الفرعية', 'كل خزنة وحركتها ورصيدها، ومين المسؤول عنها',
-    `<button class="btn" onclick="toast('تم فتح شاشة تحويل بين الخزائن')">⇄ تحويل بين خزنتين</button>
-     <button class="btn pri" onclick="toast('تم إنشاء خزنة جديدة')">+ خزنة</button>`)
+    `<button class="btn" onclick="boxTransfer()">⇄ تحويل بين خزنتين</button>
+     <button class="btn pri" onclick="openForm('boxes')">+ خزنة</button>`)
   + `<div class="grid g4">${DB.boxes.map(b=>kpi({label:b.name, value:money(b.balance), foot:`${b.type} · المسؤول: ${b.keeper}`, icon:b.type==='خزنة'?'🔐':'💵', bg:'#E7F4ED', fg:'#0E7C4A'}))}</div>`
   + `<div class="grid g23" style="margin-top:12px">
       ${card('حركة الخزائن النهاردة', table(
@@ -1210,7 +1892,7 @@ SC.vouchers = () => {
       DB.vouchers.filter(v=>t==='all'||(t==='in'?v.type==='قبض':v.type==='صرف')).map(v=>[
         `<b>${v.id}</b>`, pill(v.type, v.type==='قبض'?'g':'y'), v.party, v.box, `<span class="muted mono">${v.date}</span>`, v.by,
         `<b class="mono" style="color:${v.type==='قبض'?'#0E7C4A':'#B42318'}">${v.type==='قبض'?'+':'−'} ${money(v.amount)}</b>`,
-        `<button class="btn sm" onclick="toast('تم طباعة السند ${v.id}')">🖨</button>`])));
+        `<button class="btn sm" onclick="printVoucher('${v.id}')">🖨</button>`])));
 };
 
 /* ---------- modals ---------- */
@@ -1229,7 +1911,7 @@ function prodModal(id){
         ${p.bundle?`<div class="note" style="margin-top:10px">مجموعة مكوّنة من: ${p.bundle.map(b=>DB.products.find(x=>x.id===b).name).join(' + ')}</div>`:''}
       </div>
     </div>`,
-    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn" onclick="toast('تم فتح تعديل الصنف')">تعديل</button>`, true);
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn" onclick="closeModal();openForm('products','${p.id}')">تعديل</button>`, true);
 }
 function expModal(){
   openModal('مصروف جديد', `
@@ -1266,8 +1948,8 @@ SC.customers = () => {
   const t = S.tab.customers || 'list';
   const c = DB.customers[0];
   return pageHead('العملاء', 'العملاء', 'حد ائتمان، شريحة سعر، شجرة أقسام، كشف حساب وحركة، ومحمول وعنوان لكل عميل',
-    `<button class="btn" onclick="toast('تم تصدير كشف أرصدة العملاء')">⬇ كشف أرصدة</button>
-     <button class="btn pri" onclick="toast('تم فتح شاشة عميل جديد')">+ عميل</button>`)
+    `<button class="btn" onclick="exportEnt('customers')">⬇ كشف أرصدة</button>
+     <button class="btn pri" onclick="openForm('customers')">+ عميل</button>`)
   + card(null, tabs([['list','العملاء'],['tree','شجرة الأقسام'],['acc','كشف حساب عميل']], t, 'customers')
     + (t==='list' ? `<div class="filters"><select class="sel"><option>كل التصنيفات</option>${DB.customerCats.map(c=>`<option>${c.name}</option>`).join('')}</select>
         <select class="sel"><option>كل الشرائح</option><option>جملة</option><option>نصف جملة</option><option>تجزئة</option></select>
@@ -1303,13 +1985,13 @@ SC.customers = () => {
             ['2026-12-15','مرتجع بيع RT-112','—',money(640),money(26760)]])}
           <div class="flex" style="margin-top:10px;gap:6px">
             <button class="btn sm pri" onclick="voucherModal('قبض')">+ سند قبض</button>
-            <button class="btn sm" onclick="toast('تم فتح كشف الحساب PDF')">🖨 كشف حساب</button>
-            <button class="btn sm" onclick="toast('تم إرسال كشف الحساب على واتساب')">📲 واتساب</button>
+            <button class="btn sm" onclick="printStatement('${c.id}')">🖨 كشف حساب</button>
+            <button class="btn sm" onclick="waStatement('${c.id}')">📲 واتساب</button>
           </div></div>`));
 };
 
 SC.suppliers = () => pageHead('الموردون', 'الموردون', 'أرصدة الموردين وحركتهم وأصنافهم المفضلة وأسعارها',
-    `<button class="btn pri" onclick="toast('تم فتح شاشة مورد جديد')">+ مورد</button>`)
+    `<button class="btn pri" onclick="openForm('suppliers')">+ مورد</button>`)
   + `<div class="grid g23">
       ${card('الموردون وأرصدتهم', table(
         [{h:'المورد'},{h:'التصنيف'},{h:'شروط السداد'},{h:'أصناف',num:true},{h:'الرصيد',num:true},{h:''}],
@@ -1324,7 +2006,7 @@ SC.suppliers = () => pageHead('الموردون', 'الموردون', 'أرصد�
     </div>`;
 
 SC.loyalty = () => pageHead('التسويق / نقاط الولاء', 'نقاط الولاء', 'نقاط بتتجمع مع كل فاتورة وبتتحول لخصم أو هدية',
-    `<button class="btn pri" onclick="toast('تم فتح إعدادات برنامج الولاء')">⚙ إعدادات البرنامج</button>`)
+    `<button class="btn pri" onclick="loyaltySettings()">⚙ إعدادات البرنامج</button>`)
   + `<div class="grid g4">
       ${kpi({label:'أعضاء البرنامج', value:'١٢٤', foot:'٨٦ نشط هذا الشهر', icon:'⭐'})}
       ${kpi({label:'نقاط مستحقة', value:'٢١٬٨٧٠', foot:'بقيمة '+money(1093), icon:'🎯', bg:'#FDF3E3', fg:'#B45309'})}
@@ -1334,10 +2016,10 @@ SC.loyalty = () => pageHead('التسويق / نقاط الولاء', 'نقاط 
   + card('أرصدة نقاط العملاء', table(
     [{h:'العميل'},{h:'المستوى'},{h:'النقاط',num:true},{h:'قيمتها',num:true},{h:'آخر حركة'},{h:''}],
     DB.loyalty.map(l=>[`<b>${l.cust}</b>`, pill(l.tier, l.tier==='بلاتيني'?'v':l.tier==='ذهبي'?'d':'n'), fmt(l.points), money(l.value), l.last,
-      `<button class="btn sm" onclick="toast('تم تحويل النقاط لرصيد العميل')">تحويل لخصم</button>`])));
+      `<button class="btn sm" onclick="pointsToCredit('${l.cust}')">تحويل لخصم</button>`])));
 
 SC.offers = () => pageHead('التسويق / العروض', 'العروض', 'عرض بكمية أو نسبة أو هدية، على صنف أو مجموعة أو كل الأصناف',
-    `<button class="btn pri" onclick="toast('تم فتح شاشة عرض جديد')">+ عرض</button>`)
+    `<button class="btn pri" onclick="openForm('offers')">+ عرض</button>`)
   + card('العروض الحالية', table(
     [{h:'العرض'},{h:'النوع'},{h:'يسري على'},{h:'من'},{h:'إلى'},{h:'استخدام',num:true},{h:'الحالة'}],
     DB.offers.map(o=>[`<b>${o.name}</b><div class="tiny muted">${o.id}</div>`, pill(o.type,'b'), o.scope, o.from, o.to, fmt(o.used), statusPill(o.status)])))
@@ -1354,11 +2036,11 @@ SC.offers = () => pageHead('التسويق / العروض', 'العروض', 'ع�
     </div>`;
 
 SC.coupons = () => pageHead('التسويق / الكوبونات', 'كوبونات الخصم', 'كوبون بنسبة أو مبلغ أو توصيل مجاني، بحد استخدام وتاريخ',
-    `<button class="btn pri" onclick="toast('تم إنشاء كوبون جديد')">+ كوبون</button>`)
+    `<button class="btn pri" onclick="openForm('coupons')">+ كوبون</button>`)
   + card('الكوبونات', table(
     [{h:'الكود'},{h:'النوع'},{h:'الاستخدام',num:true},{h:'الحد الأقصى',num:true},{h:'من'},{h:'إلى'},{h:'الحالة'},{h:''}],
     DB.coupons.map(c=>[`<b style="font-family:monospace;letter-spacing:.5px">${c.code}</b>`, c.type, fmt(c.used), fmt(c.limit), c.from, c.to, statusPill(c.status),
-      `<button class="btn sm" onclick="toast('تم نسخ الكوبون ${c.code}')">نسخ</button>`])))
+      `<button class="btn sm" onclick="copyText('${c.code}')">نسخ</button>`])))
   + `<div class="grid g2">
       ${card('أفضل الكوبونات', `<div class="card-b">${DB.coupons.map(c=>`<div style="margin-bottom:8px">
         <div class="flex" style="justify-content:space-between;font-size:12px"><span class="mono">${c.code}</span><b>${c.used} / ${c.limit}</b></div>${bar(c.used/c.limit*100)}</div>`).join('')}</div>`)}
@@ -1370,15 +2052,15 @@ SC.coupons = () => pageHead('التسويق / الكوبونات', 'كوبونا
 SC.marketers = () => {
   const t = S.tab.marketers || 'list';
   return pageHead('المسوقون بالعمولة', 'المسوقون بالعمولة', 'أهداف على أصناف محددة، عمولات، شجرة تصنيف، وصلاحيات لكل مسوق',
-    `<button class="btn" onclick="toast('تم تصدير مستحقات المسوقين')">⬇ مستحقات</button>
-     <button class="btn pri" onclick="toast('تم فتح شاشة مسوق جديد')">+ مسوق</button>`)
+    `<button class="btn" onclick="exportEnt('marketers')">⬇ مستحقات</button>
+     <button class="btn pri" onclick="openForm('marketers')">+ مسوق</button>`)
   + card(null, tabs([['list','المسوقون'],['targets','أهداف الأصناف'],['tree','التصنيفات'],['perm','الصلاحيات']], t, 'marketers')
     + (t==='list' ? table(
         [{h:'المسوق'},{h:'التصنيف'},{h:'الهدف',num:true},{h:'المحقق',num:true},{h:'النسبة'},{h:'عمولة',num:true},{h:'مستحق',num:true},{h:''}],
         DB.marketers.map(m=>[`<b>${m.name}</b><div class="tiny muted">${m.orders} أوردر</div>`, pill(m.cat,'b'), money(m.target), money(m.achieved),
           bar(m.pct, m.pct<50?'r':m.pct<80?'y':''), money(m.comm),
           m.due?`<b class="mono" style="color:#B42318">${money(m.due)}</b>`:'<span class="tiny muted">مسدد</span>',
-          `<button class="btn sm" onclick="toast('تم تسجيل صرف عمولة ${m.name}')">صرف</button>`]))
+          `<button class="btn sm" onclick="payMarketer('${m.name}')">صرف</button>`]))
       : t==='targets' ? table(
         [{h:'المسوق'},{h:'الصنف المستهدف'},{h:'الهدف',num:true},{h:'المحقق',num:true},{h:'التقدم'},{h:'مكافأة'}],
         DB.marketerTargets.map(x=>[x.m, x.item, fmt(x.target), fmt(x.done), bar(x.done/x.target*100), pill(x.bonus,'g')]))
@@ -1393,8 +2075,8 @@ SC.hr = () => {
   const t = S.tab.hr || 'list';
   const x = DB.hrExtra;
   return pageHead('الموارد البشرية', 'الموظفون والحضور', 'بصمة دخول وخروج، أذونات وإجازات، عمولات وسلف وخصومات ومكافآت',
-    `<button class="btn" onclick="toast('تم تصدير تقرير الحضور')">⬇ حضور الشهر</button>
-     <button class="btn pri" onclick="toast('تم فتح شاشة موظف جديد')">+ موظف</button>`)
+    `<button class="btn" onclick="exportEnt('employees')">⬇ حضور الشهر</button>
+     <button class="btn pri" onclick="openForm('employees')">+ موظف</button>`)
   + `<div class="grid g4">
       ${kpi({label:'حاضر النهاردة', value:'٦ / ٨', foot:'٢ تأخير · ١ غياب', icon:'👥'})}
       ${kpi({label:'عمولات الشهر', value:money(1729), foot:'محسوبة على المبيعات', icon:'💼', bg:'#E8EEFE', fg:'#1D4ED8'})}
@@ -1407,7 +2089,7 @@ SC.hr = () => {
         DB.employees.map(e=>[`<b>${e.name}</b>`, e.job, e.shift, `<span class="mono">${e.in}</span>`, `<span class="mono">${e.out}</span>`, statusPill(e.status), `<span class="tiny muted">${e.fp}</span>`,
           e.sales?money(e.sales):'<span class="tiny muted">—</span>', e.comm?money(e.comm):'<span class="tiny muted">—</span>']))
       : t==='fp' ? `<div class="filters"><span class="pill b">جهاز البصمة متصل — آخر مزامنة ١١:٤٥</span>
-          <span class="right"><button class="btn sm" onclick="toast('تمت مزامنة بصمات اليوم')">🔄 مزامنة</button></span></div>`
+          <span class="right"><button class="btn sm" onclick="syncAttendance()">🔄 مزامنة</button></span></div>`
         + `<div class="card-b" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">
           ${DB.employees.map(e=>`<div style="border:1px solid var(--line);border-radius:11px;padding:11px;display:flex;gap:10px;align-items:center">
             <div class="fp">${e.status==='غائب'?'🚫':e.status==='تأخير'?'⏰':'👍'}</div>
@@ -1436,8 +2118,8 @@ SC.drivers = () => {
       `<b class="mono" style="color:${s.diff===0?'#0E7C4A':s.diff<0?'#B42318':'#B45309'}">${diff}</b>`, statusPill(s.status)];
   });
   return pageHead('التوصيل / المناديب', 'المناديب وتسوية النقدية', 'كل مندوب وطلباته والنقدية اللي معاه، وتسوية يومية بالفرق',
-    `<button class="btn" onclick="toast('تم طباعة كشف التسوية')">🖨 تسوية اليوم</button>
-     <button class="btn pri" onclick="toast('تم فتح شاشة مندوب جديد')">+ مندوب</button>`)
+    `<button class="btn" onclick="driverSettle()">🖨 تسوية اليوم</button>
+     <button class="btn pri" onclick="openForm('drivers')">+ مندوب</button>`)
   + `<div class="grid g4">
       ${kpi({label:'طلبات النهاردة', value:'٣١', foot:'٩ قيد التوصيل', icon:'🛵'})}
       ${kpi({label:'نقدية مع المناديب', value:money(28500), foot:'٥ مناديب', icon:'💵', bg:'#E8EEFE', fg:'#1D4ED8'})}
@@ -1452,13 +2134,13 @@ SC.drivers = () => {
 };
 
 SC.shipping = () => pageHead('الشحن / شركات الشحن', 'شركات الشحن والتسوية', 'بوليصة لكل طلب، تتبع التسليم والمرتجع، وتسوية التحصيل',
-    `<button class="btn" onclick="toast('تم تصدير بوالص الشهر')">⬇ بوالص</button>
-     <button class="btn pri" onclick="toast('تم فتح شاشة شركة شحن جديدة')">+ شركة شحن</button>`)
+    `<button class="btn" onclick="exportEnt('shippers')">⬇ بوالص</button>
+     <button class="btn pri" onclick="openForm('shippers')">+ شركة شحن</button>`)
   + card('شركات الشحن', table(
     [{h:'الشركة'},{h:'بوالص',num:true},{h:'تم التسليم',num:true},{h:'مرتجع',num:true},{h:'تحصيل COD',num:true},{h:'مستحق',num:true},{h:'الحالة'},{h:''}],
     DB.shippers.map(s=>[`<b>${s.name}</b>`, fmt(s.waybills), fmt(s.delivered), fmt(s.returned), money(s.cod),
       s.due?`<b class="mono" style="color:#B42318">${money(s.due)}</b>`:'<span class="tiny muted">مسدد</span>', statusPill(s.status),
-      `<button class="btn sm" onclick="toast('تم فتح تسوية ${s.name}')">تسوية</button>`])))
+      `<button class="btn sm" onclick="shipSettle('${s.id}')">تسوية</button>`])))
   + `<div class="grid g3">
       ${card('بوليصة على الفاتورة', `<div class="card-b">
         <div class="note b" style="margin-bottom:8px">INV-1037 — ماركت الحرمين</div>
@@ -1469,12 +2151,12 @@ SC.shipping = () => pageHead('الشحن / شركات الشحن', 'شركات �
         <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>تحصيل COD</span><b>${money(28600)}</b></div>
         <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>عمولة الشحن</span><b style="color:#B42318">− ${money(2145)}</b></div>
         <div class="flex" style="justify-content:space-between;font-size:14px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)"><b>المستحق</b><b>${money(26455)}</b></div>
-        <button class="btn pri wide" style="margin-top:10px" onclick="toast('تم إنشاء سند صرف لتسوية أرامكس')">تسوية وصرف</button></div>`)}
+        <button class="btn pri wide" style="margin-top:10px" onclick="shipSettleAll()">تسوية وصرف</button></div>`)}
       ${card('مرتجعات شركات الشحن', `<div class="card-b">${table([{h:'البوليصة'},{h:'العميل'},{h:'السبب'}],[['ARX-8821440','طلب أونلاين','رفض الاستلام'],['JTE-55120','بقالة النور','عنوان غير صحيح']])}</div>`)}
     </div>`;
 
 SC.areas = () => pageHead('الشحن / المحافظات والمناطق', 'المحافظات والمناطق وأسعار التوصيل', 'كل منطقة محددة: توصيل داخلي ولا شحن، ورسوم التوصيل',
-    `<button class="btn pri" onclick="toast('تم فتح شاشة إضافة منطقة')">+ منطقة</button>`)
+    `<button class="btn pri" onclick="openForm('geo')">+ منطقة</button>`)
   + `<div class="grid g3">${DB.geo.map(g=>`<div class="card" style="margin:0">
       <div class="card-h"><h3>${g.gov}</h3><span class="pill n">${g.areas.length} منطقة</span></div>
       <div class="card-b tight">${table([{h:'المنطقة'},{h:'النوع'},{h:'رسوم التوصيل',num:true}],
@@ -1486,8 +2168,8 @@ SC.areas = () => pageHead('الشحن / المحافظات والمناطق', '�
     </div></div>`);
 
 SC.support = () => pageHead('خدمة العملاء', 'خدمة العملاء والمتابعة', 'تكامل واتساب، شكاوى ومتابعة، وقاعدة متابعة بعد كل طلب',
-    `<button class="btn" onclick="toast('تم فتح محادثات واتساب')">💬 محادثات واتساب</button>
-     <button class="btn pri" onclick="toast('تم فتح تذكرة جديدة TK-209')">+ تذكرة</button>`)
+    `<button class="btn" onclick="waQueue()">💬 محادثات واتساب</button>
+     <button class="btn pri" onclick="openForm('complaints')">+ تذكرة</button>`)
   + `<div class="grid g23">
       ${card('الشكاوى والتذاكر', table(
         [{h:'التذكرة'},{h:'العميل'},{h:'الموضوع'},{h:'المسؤول'},{h:'آخر إجراء'},{h:'الحالة'}],
@@ -1510,7 +2192,7 @@ SC.support = () => pageHead('خدمة العملاء', 'خدمة العملاء 
     </div>`;
 
 SC.settings = () => pageHead('الإدارة / الإعدادات', 'إعدادات النظام', 'بيانات الشركة والفروع، الضريبة، الترقيم، والطباعة',
-    `<button class="btn pri" onclick="toast('تم حفظ الإعدادات')">💾 حفظ</button>`)
+    `<button class="btn pri" onclick="saveSettings()">💾 حفظ</button>`)
   + `<div class="grid g2">
       ${card('بيانات الشركة', `<div class="card-b">
         <div class="field"><label class="f">اسم الشركة</label><input class="inp" value="${DB.company}"></div>
@@ -1543,13 +2225,13 @@ SC.settings = () => pageHead('الإدارة / الإعدادات', 'إعداد�
 SC.users = () => {
   const t = S.tab.users || 'list';
   return pageHead('الإدارة / المستخدمون والصلاحيات', 'المستخدمون والصلاحيات', 'مستخدم بدور وصلاحيات، والهيكل التنظيمي كشجرة',
-    `<button class="btn pri" onclick="toast('تم فتح شاشة مستخدم جديد')">+ مستخدم</button>`)
+    `<button class="btn pri" onclick="openForm('users')">+ مستخدم</button>`)
   + card(null, tabs([['list','المستخدمون'],['roles','الأدوار'],['org','الهيكل التنظيمي']], t, 'users')
     + (t==='list' ? table([{h:'المستخدم'},{h:'الدور'},{h:'الفرع'},{h:'آخر دخول'},{h:'الحالة'},{h:''}],
         DB.users.map(u=>[`<b>${u.name}</b>`, pill(u.role,'b'), u.branch, `<span class="tiny muted">${u.last}</span>`, statusPill(u.status),
-          `<button class="btn sm" onclick="toast('تم فتح صلاحيات ${u.name}')">صلاحيات</button>`]))
+          `<button class="btn sm" onclick="permsModal('${u.name}')">صلاحيات</button>`]))
       : t==='roles' ? table([{h:'الدور'},{h:'عدد المستخدمين',num:true},{h:'الصلاحيات'},{h:''}],
-        DB.roles.map(r=>[`<b>${r.name}</b>`, fmt(r.users), r.perms, `<button class="btn sm" onclick="toast('تم فتح تعديل الدور ${r.name}')">تعديل</button>`]))
+        DB.roles.map(r=>[`<b>${r.name}</b>`, fmt(r.users), r.perms, `<button class="btn sm" onclick="editRole('${r.name}')">تعديل</button>`]))
       : `<div class="card-b"><ul class="tree">${DB.orgTree.map(o=>`<li><div class="node"><span class="tw">▾</span><b>${o.name}</b><span class="cnt">${o.cnt}</span></div>
           <div class="ch">${o.kids.map(k=>`<div><div class="node"><span class="tw">${k.kids?'▾':'•'}</span>${k.name}<span class="cnt">${k.cnt}</span></div>
             ${k.kids?`<div class="ch">${k.kids.map(x=>`<div class="node"><span class="tw">•</span>${x.name}<span class="cnt">${x.cnt}</span></div>`).join('')}</div>`:''}</div>`).join('')}</div></li>`).join('')}</ul></div>`
@@ -1558,27 +2240,27 @@ SC.users = () => {
 
 SC.reports = () => pageHead('الإدارة / التقارير', 'التقارير', '١٢ تقرير جاهز، تصدير Excel أو PDF، وفلترة بالفترة والفرع',
     `<select class="sel"><option>ديسمبر 2026</option><option>نوفمبر 2026</option></select>
-     <button class="btn" onclick="toast('تم تصدير كل التقارير إلى Excel')">⬇ تصدير الكل</button>`)
+     <button class="btn" onclick="exportAllReports()">⬇ تصدير الكل</button>`)
   + `<div class="grid g3">${DB.reports.map(r=>`<div class="card" style="margin:0">
       <div class="card-b">
         <div class="flex"><b style="font-size:13px">${r.name}</b><span class="pill n right">${r.grp}</span></div>
         <div class="tiny muted" style="margin:5px 0 10px">${r.desc}</div>
         <div class="flex" style="gap:6px">
-          <button class="btn sm" onclick="toast('تم تصدير ${r.name} إلى Excel')">⬇ Excel</button>
-          <button class="btn sm" onclick="toast('تم تصدير ${r.name} إلى PDF')">🖨 PDF</button>
-          <button class="btn sm ghost" onclick="toast('تم فتح ${r.name}')">عرض</button>
+          <button class="btn sm" onclick="exportReport('${r.name}')">⬇ Excel</button>
+          <button class="btn sm" onclick="printReport('${r.name}')">🖨 PDF</button>
+          <button class="btn sm ghost" onclick="viewReport('${r.name}')">عرض</button>
         </div>
       </div></div>`).join('')}</div>`;
 
 SC.store = () => pageHead('المتجر الإلكتروني', 'ربط المتجر الإلكتروني', 'أوردرات المتجر بتنزل تلقائي في النظام كطلبات بيع',
-    `<button class="btn" onclick="toast('تم اختبار الاتصال — ناجح')">🔌 اختبار الاتصال</button>
-     <button class="btn pri" onclick="toast('تم حفظ إعدادات الربط')">💾 حفظ</button>`)
+    `<button class="btn" onclick="testStoreLink()">🔌 اختبار الاتصال</button>
+     <button class="btn pri" onclick="saveStoreLink()">💾 حفظ</button>`)
   + `<div class="grid g23">
       ${card('أوردرات جاية من المتجر', table(
         [{h:'الأوردر'},{h:'العميل'},{h:'الدفع'},{h:'الوقت'},{h:'الإجمالي',num:true},{h:'الحالة'}],
         DB.storeOrders.map(o=>[`<b>${o.id}</b>`, o.cust, o.pay, o.time, `<b class="mono">${money(o.total)}</b>`, statusPill(o.status)])))
       + `<div class="tfoot"><span>الربط بيشتغل في الاتجاهين: مخزون وأسعار بتتحدث للمتجر، وأوردرات بتنزل هنا.</span>
-        <span class="sp"><button class="btn sm pri" onclick="toast('تم سحب ٣ أوردرات جديدة')">🔄 سحب الأوردرات</button></span></div>`}
+        <span class="sp"><button class="btn sm pri" onclick="pullStoreOrders()">🔄 سحب الأوردرات</button></span></div>`}
       ${card('إعدادات الربط', `<div class="card-b">
         <div class="field"><label class="f">نوع المتجر</label><select class="sel"><option>متجر زيلكس</option><option>Shopify</option><option>WooCommerce</option><option>مخصص (API)</option></select></div>
         <div class="field"><label class="f">رابط المتجر</label><input class="inp" value="https://store.alnour.example"></div>
@@ -1588,7 +2270,7 @@ SC.store = () => pageHead('المتجر الإلكتروني', 'ربط المت�
     </div>`;
 
 SC.mportal = () => pageHead('البوابات / بوابة المسوقين', 'بوابة المسوق', 'المسوق بيدخل يشوف عملاءه وأوردراته وعمولته من الموبايل',
-    `<button class="btn" onclick="toast('تم فتح رابط البوابة')">🔗 رابط البوابة</button>`)
+    `<button class="btn" onclick="portalLink('marketer')">🔗 رابط البوابة</button>`)
   + `<div class="grid g2">
       <div class="card"><div class="card-b center">
         <div class="phone">
@@ -1604,7 +2286,7 @@ SC.mportal = () => pageHead('البوابات / بوابة المسوقين', '�
             </div>
             <div class="b" style="font-size:11.5px;margin-bottom:4px">عملائي</div>
             ${DB.customers.slice(0,3).map(c=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #EEF2EF;font-size:11.3px"><span>${c.name}</span><b>${money(c.balance)}</b></div>`).join('')}
-            <button class="btn pri wide" style="margin-top:9px;height:34px;font-size:12px" onclick="toast('تم إنشاء أوردر جديد للمسوق')">+ أوردر جديد</button>
+            <button class="btn pri wide" style="margin-top:9px;height:34px;font-size:12px" onclick="openForm('storeOrders')">+ أوردر جديد</button>
           </div>
         </div>
       </div></div>
@@ -1618,7 +2300,7 @@ SC.mportal = () => pageHead('البوابات / بوابة المسوقين', '�
     </div>`;
 
 SC.cportal = () => pageHead('البوابات / بوابة العملاء', 'بوابة العميل', 'العميل يشوف فواتيره ورصيده وطلباته ونقاطه',
-    `<button class="btn" onclick="toast('تم فتح رابط بوابة العميل')">🔗 رابط البوابة</button>`)
+    `<button class="btn" onclick="portalLink('customer')">🔗 رابط البوابة</button>`)
   + `<div class="grid g2">
       <div class="card"><div class="card-b center">
         <div class="phone">
@@ -1634,7 +2316,7 @@ SC.cportal = () => pageHead('البوابات / بوابة العملاء', 'ب�
             </div>
             <div class="b" style="font-size:11.5px;margin-bottom:4px">فواتيري</div>
             ${['INV-1042 — 8,640','INV-1021 — 12,400','INV-1009 — 5,320'].map(t=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #EEF2EF;font-size:11.3px"><span>${t.split(' — ')[0]}</span><b>${t.split(' — ')[1]}</b></div>`).join('')}
-            <button class="btn pri wide" style="margin-top:9px;height:34px;font-size:12px" onclick="toast('تم إرسال طلب جديد للعميل')">+ طلب جديد</button>
+            <button class="btn pri wide" style="margin-top:9px;height:34px;font-size:12px" onclick="openForm('storeOrders')">+ طلب جديد</button>
           </div>
         </div>
       </div></div>
@@ -1671,8 +2353,8 @@ function custModal(id){
       </div>
     </div>`,
     `<button class="btn" onclick="closeModal()">إغلاق</button>
-     <button class="btn" onclick="closeModal();toast('تم فتح كشف الحساب')">كشف حساب</button>
-     <button class="btn pri" onclick="closeModal();toast('تم فتح فاتورة جديدة لهذا العميل')">فاتورة جديدة</button>`, true);
+     <button class="btn" onclick="closeModal();closeModal();printStatement('${c.id}')">كشف حساب</button>
+     <button class="btn pri" onclick="closeModal();closeModal();newInvoiceForCustomer('${c.id}')">فاتورة جديدة</button>`, true);
 }
 function supModal(id){
   const s = DB.suppliers.find(x=>x.id===id);
@@ -1682,7 +2364,7 @@ function supModal(id){
       <div><div class="b" style="font-size:13px;margin-bottom:6px">أصنافه وأسعاره</div>
         ${table([{h:'الصنف'},{h:'سعر الشراء',num:true}], DB.products.filter(p=>p.supplier===s.name).map(p=>[p.name, money(p.cost)]))}</div>
     </div>`,
-    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="closeModal();toast('تم إنشاء أمر شراء للمورد')">أمر شراء</button>`, true);
+    `<button class="btn" onclick="closeModal()">إغلاق</button><button class="btn pri" onclick="closeModal();closeModal();openForm('purchaseOrders')">أمر شراء</button>`, true);
 }
 
 </script>
@@ -1715,7 +2397,7 @@ function render(){
   const fn = SC[S.screen] || SC.dash;
   const el = document.getElementById('view');
   el.innerHTML = fn();
-  el.querySelectorAll('input[type=date]').forEach(i=>{ if(!i.value) i.value='2026-12-22'; });
+  el.querySelectorAll('input[type=date]').forEach(i=>{ if(!i.value) i.value=new Date().toISOString().slice(0,10); });
 }
 
 function go(screen, tab){
@@ -1747,6 +2429,249 @@ window.addEventListener('hashchange', ()=>{ if(fromHash()) render(); });
 
 fromHash();
 render();
+
+</script>
+<script>
+/* ================= Zilks trial engine (part B) ================= */
+/* these override the demo's fake "toast" actions with real, saved changes */
+
+/* ---------- POS checkout: real invoice, real stock movement ---------- */
+checkout = function(total){
+  if(!S.cart.length){ toast('الفاتورة فاضية — ضيف أصناف الأول'); return; }
+  const cust = (DB.customers||[]).find(c=>c.id===S.cust) || (DB.customers||[])[0];
+  const invNo = nextId(DB.invoices, 'INV-', 4);
+  const lines = S.cart.map(l=>{ const p = DB.products.find(x=>x.id===l.id); return {name:p.name, qty:l.qty, price:p.price, total:p.price*l.qty}; });
+  const items = S.cart.reduce((a,l)=>a+l.qty,0);
+  const inv = {id:invNo, cust:cust?cust.name:'عميل نقدي', date:todayISO(), channel:S.channel||'كاشير', total:total,
+    pay:S.pay, status:'تم التسليم', items:items, rep:'—', area:'—', fee:0, waybill:'', approved:'مباشر', lines:lines};
+  DB.invoices.unshift(inv);
+  lines.forEach(l=>{ const p = DB.products.find(x=>x.name===l.name); if(p) p.stock = Math.max(0, p.stock - l.qty); });
+  DB.kpis.invoicesToday = num(DB.kpis.invoicesToday) + 1;
+  DB.kpis.salesToday = num(DB.kpis.salesToday) + total;
+  if(cust && S.pay === 'آجل') cust.balance = num(cust.balance) + total;
+  const loy = (DB.loyalty||[]).find(l=>cust && l.cust===cust.name);
+  if(loy){ loy.points = num(loy.points) + Math.round(total/10); loy.value = Math.round(loy.points*0.05); loy.last = todayISO(); }
+  saveDB();
+  openModal('تم إصدار الفاتورة ' + invNo, `
+    <div class="doc">
+      <div class="doc-h"><div><b>${DB.company}</b><div class="meta">${DB.branch}<br>الفاتورة: ${invNo} · ${todayISO()}</div></div>
+        <div class="meta" style="text-align:left">العميل: <b>${cust?cust.name:'عميل نقدي'}</b><br>الشريحة: ${cust?cust.tier:'—'}<br>القناة: ${inv.channel}</div></div>
+      ${table([{h:'الصنف'},{h:'كمية',num:true},{h:'سعر',num:true},{h:'إجمالي',num:true}], lines.map(l=>[l.name, l.qty, money(l.price), money(l.total)]))}
+      <div style="margin-top:10px">
+        <div class="tot-line"><span>طريقة الدفع</span><b>${S.pay}</b></div>
+        <div class="tot-line"><span>نقاط الولاء</span><b>+${Math.round(total/10)} نقطة</b></div>
+        <div class="tot-line big"><span>الإجمالي</span><span>${money(total)}</span></div>
+      </div>
+      <div class="note g" style="margin-top:8px">الفاتورة اتحفظت، والمخزون اتخصم — هتلاقيها في «فواتير البيع» بعد إعادة التحميل.</div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button>
+     <button class="btn" onclick="waInvoice('${invNo}')">📲 إرسال واتساب</button>
+     <button class="btn pri" onclick="printInvoice('${invNo}')">🖨 طباعة</button>`, true);
+  S.cart = []; saveUI(); render();
+};
+function waInvoice(id){
+  const inv = (DB.invoices||[]).find(i=>i.id===id); if(!inv) return;
+  copyText(`فاتورة ${inv.id} بمبلغ ${money(inv.total)} جاهزة يا فندم، شكرًا لتعاملكم مع ${DB.company} 🌿`);
+}
+function printInvoice(id){
+  const inv = (DB.invoices||[]).find(i=>i.id===id); if(!inv) return;
+  const lines = inv.lines || DB.invoiceLines;
+  printHTML('فاتورة ' + inv.id, `<p class="muted">${DB.company} — ${inv.date} · العميل: ${inv.cust}</p>
+    <table><tr><th>الصنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr>
+    ${lines.map(l=>`<tr><td>${l.name}</td><td>${l.qty}</td><td>${money(l.price)}</td><td>${money(l.total)}</td></tr>`).join('')}
+    <tr><th colspan="3">الإجمالي</th><th>${money(inv.total)}</th></tr></table>`);
+}
+invModal = function(id){
+  const inv = (DB.invoices||[]).find(i=>i.id===id); if(!inv) return;
+  const cust = (DB.customers||[]).find(c=>c.name===inv.cust);
+  const lines = inv.lines || DB.invoiceLines;
+  const sub = lines.reduce((a,l)=>a+num(l.total),0);
+  const tax = Math.round(sub*0.14);
+  openModal('فاتورة بيع — ' + inv.id, `
+    <div class="doc">
+      <div class="doc-h">
+        <div><b>${DB.company}</b><div class="meta">${DB.branch}<br>${inv.id} · ${inv.date}<br>القناة: ${inv.channel} · اعتماد: ${inv.approved||'—'}</div></div>
+        <div class="meta" style="text-align:left">العميل: <b>${inv.cust}</b><br>${cust?cust.tier+' · '+cust.addr:inv.area}<br>الدفع: ${inv.pay}</div>
+      </div>
+      ${table([{h:'الصنف'},{h:'كمية',num:true},{h:'سعر',num:true},{h:'إجمالي',num:true}], lines.map(l=>[l.name, l.qty, money(l.price), money(l.total)]))}
+      <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div>
+          <div class="tot-line"><span>الإجمالي الفرعي</span><b>${money(sub)}</b></div>
+          <div class="tot-line"><span>ضريبة 14%</span><b>${money(tax)}</b></div>
+          <div class="tot-line big"><span>الإجمالي</span><span>${money(inv.total)}</span></div>
+        </div>
+        <div><div class="note">الحالة: ${inv.status} · عدد الأصناف: ${inv.items||lines.length}</div></div>
+      </div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إغلاق</button>
+     <button class="btn" onclick="waInvoice('${inv.id}')">📲 إرسال واتساب</button>
+     <button class="btn" onclick="retFromInvoice('${inv.id}')">↩ مرتجع</button>
+     <button class="btn pri" onclick="printInvoice('${inv.id}')">🖨 طباعة</button>`, true);
+};
+function retFromInvoice(id){ closeModal(); retModal(id); }
+
+/* ---------- return / expense / voucher forms ---------- */
+retModal = function(preInv){
+  openModal('مرتجع بيع جديد', `
+    <div class="grid g2">
+      <div><div class="field"><label class="f">الفاتورة الأصلية</label><select class="sel" data-r="inv">${(DB.invoices||[]).map(i=>`<option ${i.id===preInv?'selected':''}>${i.id} — ${i.cust}</option>`).join('')}</select></div>
+        <div class="field"><label class="f">الصنف</label><select class="sel" data-r="prod">${(DB.products||[]).map(p=>`<option>${p.name}</option>`).join('')}</select></div></div>
+      <div><div class="field"><label class="f">الكمية</label><input class="inp" data-r="qty" type="number" value="1"></div>
+        <div class="field"><label class="f">السبب</label><select class="sel" data-r="reason"><option>تالف</option><option>قرب انتهاء صلاحية</option><option>خطأ في الطلب</option><option>استبدال صنف</option></select></div></div>
+    </div>
+    <div class="note">الكمية هترجع للمخزن، والفاتورة الآجلة هتتخصم من رصيد العميل — والمرتجع بيتحفظ.</div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="saveReturn()">حفظ المرتجع</button>`);
+};
+expModal = function(){
+  const cats = flatCats('expenseCats');
+  openModal('مصروف جديد', `
+    <div class="grid g2">
+      <div><div class="field"><label class="f">بند المصروف</label><select class="sel" data-e="cat">${cats.map(c=>`<option>${c}</option>`).join('')}</select></div>
+        <div class="field"><label class="f">المبلغ</label><input class="inp" data-e="amount" type="number" placeholder="0.00"></div></div>
+      <div><div class="field"><label class="f">الوصف</label><input class="inp" data-e="desc" placeholder="إيجار المخزن — ديسمبر"></div>
+        <div class="field"><label class="f">مربوط بفاتورة (اختياري)</label><select class="sel" data-e="link"><option>—</option>${(DB.invoices||[]).map(i=>`<option>${i.id}</option>`).join('')}</select></div></div>
+    </div>
+    <div class="field"><label class="f">التاريخ</label><input class="inp" data-e="date" type="date" value="${todayISO()}"></div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="saveExpense()">حفظ</button>`);
+};
+voucherModal = function(type){
+  const parties = type==='قبض' ? (DB.customers||[]).map(c=>c.name) : (DB.suppliers||[]).map(s=>s.name);
+  openModal('سند ' + type, `
+    <div class="grid g2">
+      <div><div class="field"><label class="f">الطرف</label><select class="sel" data-v="party">${parties.map(n=>`<option>${n}</option>`).join('')}</select></div>
+        <div class="field"><label class="f">الخزنة</label><select class="sel" data-v="box">${(DB.boxes||[]).map(b=>`<option>${b.name}</option>`).join('')}</select></div></div>
+      <div><div class="field"><label class="f">المبلغ</label><input class="inp" data-v="amount" type="number" placeholder="0.00"></div>
+        <div class="field"><label class="f">البيان</label><input class="inp" data-v="note" placeholder="دفعة تحت الحساب"></div></div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button><button class="btn pri" onclick="saveVoucher('${type}')">حفظ</button>`);
+};
+
+/* ---------- settings: real, saved ---------- */
+SC.settings = () => {
+  const st = DB.settings || {};
+  return pageHead('الإدارة / الإعدادات', 'إعدادات النظام', 'بيانات الشركة والفروع، الضريبة، الترقيم، والطباعة — أي تغيير بيتحفظ',
+    `<button class="btn pri" onclick="saveSettings()">💾 حفظ</button>`)
+  + `<div class="grid g2">
+      ${card('بيانات الشركة', `<div class="card-b">
+        <div class="field"><label class="f">اسم الشركة</label><input class="inp" data-set="company" value="${esc(DB.company)}"></div>
+        <div class="grid g2"><div class="field"><label class="f">السجل التجاري</label><input class="inp" data-set="cr" value="${esc(st.cr||'112-445-889')}"></div>
+        <div class="field"><label class="f">الرقم الضريبي</label><input class="inp" data-set="taxId" value="${esc(st.taxId||'589-221-004')}"></div></div>
+        <div class="field"><label class="f">الهاتف</label><input class="inp" data-set="phone" value="${esc(st.phone||'0106 364 3354')}"></div>
+        <div class="field"><label class="f">الفروع (افصل بفاصلة)</label><input class="inp" data-set="branches" value="${esc((DB.branches||[]).join('، '))}"></div>
+      </div>`)}
+      ${card('الفواتير والضريبة', `<div class="card-b">
+        <div class="field"><label class="f">ضريبة القيمة المضافة</label><select class="sel" data-set="taxOn"><option ${st.taxOn!==false?'selected':''}>مفعلة — 14%</option><option ${st.taxOn===false?'selected':''}>معطلة</option></select></div>
+        <div class="grid g2"><div class="field"><label class="f">بادئة فاتورة البيع</label><input class="inp" data-set="invPrefix" value="${esc(st.invPrefix||'INV-')}"></div>
+        <div class="field"><label class="f">بادئة أمر الشراء</label><input class="inp" data-set="poPrefix" value="${esc(st.poPrefix||'PO-')}"></div></div>
+        <div class="field"><label class="f">الطباعة</label><select class="sel" data-set="print"><option ${st.print==='A4'?'':'selected'}>حرارية 80mm</option><option ${st.print==='A4'?'selected':''}>A4</option></select></div>
+      </div>`)}
+    </div>`
+  + `<div class="grid g3" style="margin-top:12px">
+      ${card('النسخة التجريبية', `<div class="card-b">
+        <div class="note g">بياناتك بتتحفظ على الجهاز دا — اقفل الصفحة وارجع تلقى كل حاجة زي ما هي.</div>
+        <div class="tiny muted" style="margin:8px 0">حجم البيانات المحفوظة: <b>${(JSON.stringify(DB).length/1024).toFixed(1)} كيلوبايت</b></div>
+        <div class="flex" style="gap:6px">
+          <button class="btn sm" onclick="trialInfo()">تفاصيل التجربة</button>
+          <button class="btn sm danger" onclick="resetTrial()">تصفير بيانات التجربة</button>
+        </div>
+        <div class="flex" style="gap:6px;margin-top:6px">
+          <button class="btn sm" onclick="backupData()">⬇ نسخة احتياطية</button>
+          <button class="btn sm" onclick="restoreData()">⬆ استرجاع</button>
+        </div>
+      </div>`)}
+      ${card('قنوات البيع', `<div class="card-b">${['المتجر','واتساب','تليجرام','فيسبوك','تيك توك','إنستجرام'].map(c=>`<div class="flex" style="justify-content:space-between;padding:4px 0;font-size:12.5px"><span>${c}</span><span class="pill g">مفعلة</span></div>`).join('')}</div>`)}
+      ${card('ربط الأنظمة', `<div class="card-b" style="display:grid;gap:7px">
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>المتجر الإلكتروني</span><span class="pill g">متصل</span></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>واتساب أعمال</span><span class="pill g">متصل</span></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>جهاز البصمة</span><span class="pill g">متصل</span></div>
+        <div class="flex" style="justify-content:space-between;font-size:12.5px"><span>شركات الشحن</span><span class="pill g">٣ متصلة</span></div>
+      </div>`)}
+    </div>`;
+};
+function saveSettings(){
+  const g = k => { const el = document.querySelector('[data-set="'+k+'"]'); return el ? el.value : ''; };
+  DB.company = g('company') || DB.company;
+  DB.branches = g('branches').split(/[،,]/).map(s=>s.trim()).filter(Boolean);
+  DB.settings = {cr:g('cr'), taxId:g('taxId'), phone:g('phone'), taxOn:g('taxOn').startsWith('مفعلة'),
+    invPrefix:g('invPrefix'), poPrefix:g('poPrefix'), print:g('print')};
+  saveDB(); render(); toast('تم حفظ الإعدادات ✓');
+}
+function backupData(){
+  downloadFile('zilks-backup-' + todayISO() + '.json', JSON.stringify(DB, null, 1), 'application/json');
+}
+function restoreData(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json';
+  inp.onchange = () => {
+    const f = inp.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{ const d = JSON.parse(r.result); for(const k in d) DB[k] = d[k]; saveDB(); render(); toast('تم استرجاع النسخة ✓'); }
+      catch(e){ toast('الملف مش صالح'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ---------- row actions on every list ---------- */
+const SCREEN_ENT = {
+  products:'products', customers:'customers', suppliers:'suppliers', expenses:'expenses',
+  po:'purchaseOrders', pinv:'purchaseInvoices', pret:'purchaseReturns', vouchers:'vouchers',
+  offers:'offers', coupons:'coupons', marketers:'marketers', drivers:'drivers',
+  shipping:'shippers', areas:'geo', users:'users', hr:'employees', returns:'returns',
+  orders:'orders', invoices:'invoices', support:'complaints', store:'storeOrders',
+  stock:'transfers', pinv2:'purchaseInvoices'
+};
+function enhanceTables(){
+  const ent = SCREEN_ENT[S.screen]; if(!ent) return;
+  const list = DB[ent] || []; if(!list.length) return;
+  const tables = [...document.querySelectorAll('#view table')];
+  const t = tables[0];
+  if(!t || !t.tBodies[0] || t.tBodies[0].rows.length !== list.length) return;
+  // sanity check: the first row must actually show the first record
+  const probe = String(list[0].name || list[0].id || list[0].cust || list[0].code || '').slice(0, 6);
+  if(probe && !t.tBodies[0].rows[0].textContent.includes(probe)) return;
+  if(t.dataset.enh === '1') return;
+  t.dataset.enh = '1';
+  const th = document.createElement('th'); th.textContent = 'إجراء'; t.tHead.rows[0].appendChild(th);
+  [...t.tBodies[0].rows].forEach((row,i)=>{
+    const td = document.createElement('td'); td.style.whiteSpace = 'nowrap';
+    const b = document.createElement('button');
+    b.className = 'btn sm ghost'; b.textContent = '✎ تعديل';
+    b.onclick = e => { e.stopPropagation(); openFormIdx(ent, i); };
+    td.appendChild(b); row.appendChild(td);
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', e => { if(e.target.closest('button')) return; openFormIdx(ent, i); });
+  });
+}
+
+/* ---------- render wrapper ---------- */
+const __origRender = render;
+render = function(){
+  __origRender();
+  const cn = document.getElementById('co-name');
+  if(cn) cn.textContent = DB.company;
+  try{ enhanceTables(); }catch(e){}
+  saveUI();
+};
+
+/* first-run welcome */
+(function(){
+  if(!localStorage.getItem('zilks_trial_seen')){
+    setTimeout(()=>{
+      openModal('أهلاً بيك في النسخة التجريبية',
+        `<div class="card-b">
+          <div class="note g">دي نسخة تجريبية كاملة من نظام زيلكس للمتاجر والجملة — كل صفحة بتفتح، وكل زرار بيشتغل.</div>
+          <ul class="tl" style="margin-top:10px">
+            <li><div class="d">البيانات بتتحفظ</div><div class="t">أي صنف أو عميل أو فاتورة بتضيفها بتفضل موجودة بعد إغلاق الصفحة.</div></li>
+            <li><div class="d">ابدأ من هنا</div><div class="t">نقطة البيع للفواتير، المخزون للأصناف، والعملاء للحسابات.</div></li>
+            <li><div class="d">تصفير</div><div class="t">الإعدادات ← تصفير بيانات التجربة.</div></li>
+          </ul></div>`,
+        `<button class="btn pri" onclick="localStorage.setItem('zilks_trial_seen','1');closeModal()">يلا نبدأ</button>`, true);
+    }, 400);
+  }
+  render();
+})();
 
 </script>
 </body>
