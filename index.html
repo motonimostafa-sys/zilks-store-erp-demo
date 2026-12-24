@@ -285,7 +285,314 @@ label.f{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin
 <div id="modal-root"></div>
 <script>
 /* Zilks Commerce ERP — demo data (all fictional) */
-const SEED = {"company": "شركتي", "branch": "الفرع الرئيسي", "branches": ["الفرع الرئيسي"], "settings": {}, "kpis": {"salesToday": 0, "salesYesterday": 0, "invoicesToday": 0, "avgInvoice": 0, "collect": 0, "receivables": 0, "stockValue": 0, "lowStock": 0, "outStock": 0, "onlineOrders": 0, "marketerSales": 0}, "products": [], "categories": [], "customers": [], "customerCats": [], "suppliers": [], "supplierCats": [], "invoices": [], "invoiceLines": [], "orders": [], "prepQueue": [], "returns": [], "purchaseOrders": [], "purchaseInvoices": [], "landedLines": [], "purchaseReturns": [], "stock": {"warehouses": ["المخزن الرئيسي"]}, "transfers": [], "countSheets": [], "adjustments": [], "expenses": [], "expenseCats": [], "boxes": [], "boxCats": [], "vouchers": [], "employees": [], "hrExtra": {"leaves": 0, "advances": 0, "penalties": 0, "deductions": 0, "bonuses": 0, "empPurchases": 0}, "loyalty": [], "offers": [], "coupons": [], "marketers": [], "marketerCats": [], "marketerTargets": [], "drivers": [], "driverSettlement": [], "shippers": [], "geo": [], "complaints": [], "followups": [], "users": [], "roles": [], "orgTree": [], "reports": [], "storeOrders": [], "notifications": []};
+const SEED = {
+  company: 'شركة النور للتجارة والتوزيع',
+  branch: 'المخزن الرئيسي — القاهرة',
+  branches: ['المخزن الرئيسي — القاهرة', 'فرع الجيزة', 'فرع الإسكندرية', 'فرع المنصورة'],
+
+  kpis: {
+    salesToday: 48650, salesYesterday: 41200, invoicesToday: 37, avgInvoice: 1315,
+    collect: 213400, receivables: 96400, stockValue: 1284500, lowStock: 6, outStock: 3,
+    onlineOrders: 12, marketerSales: 18400
+  },
+
+  products: [
+    { id:'P-1001', name:'أرز مصري فاخر ١ كجم', sku:'RC-1001', cat:'بقالة جافة', mfr:'شركة النيل للأرز', unit:'كيس', emoji:'🍚', price:32, cost:26, stock:240, tiers:[{min:1,price:32},{min:12,price:30},{min:48,price:28.5}], supplier:'شركة النيل للأرز' },
+    { id:'P-1002', name:'سكر ناعم ١ كجم', sku:'SG-1002', cat:'بقالة جافة', mfr:'شركة الدلتا للسكر', unit:'كيس', emoji:'🧂', price:28, cost:23, stock:180, tiers:[{min:1,price:28},{min:24,price:26.5}], supplier:'شركة الدلتا للسكر' },
+    { id:'P-1003', name:'زيت عافية ١ لتر', sku:'OL-1003', cat:'زيوت', mfr:'مصنع الزيوت المتحدة', unit:'زجاجة', emoji:'🫙', price:78, cost:66, stock:64, tiers:[{min:1,price:78},{min:6,price:74}], supplier:'مصنع الزيوت المتحدة' },
+    { id:'P-1004', name:'شاي العروسة ١٠٠ فتلة', sku:'TE-1004', cat:'مشروبات', mfr:'العروسة للشاي', unit:'علبة', emoji:'🍵', price:62, cost:52, stock:12, tiers:[{min:1,price:62},{min:12,price:58}], supplier:'العروسة للشاي' },
+    { id:'P-1005', name:'مياه معدنية ١.٥ لتر × ٦', sku:'WT-1005', cat:'مشروبات', mfr:'الدلتا للمياه', unit:'كرتونة', emoji:'💧', price:45, cost:36, stock:0, tiers:[{min:1,price:45},{min:10,price:42}], supplier:'الدلتا للمياه' },
+    { id:'P-1006', name:'لبن جهينة ١ لتر', sku:'ML-1006', cat:'ألبان', mfr:'جهينة', unit:'كرتونة', emoji:'🥛', price:42, cost:35, stock:96, tiers:[{min:1,price:42},{min:12,price:39}], supplier:'جهينة' },
+    { id:'P-1007', name:'مكرونة إيطاليانو ٤٠٠ جم', sku:'PS-1007', cat:'بقالة جافة', mfr:'إيطاليانو', unit:'كيس', emoji:'🍝', price:18, cost:14, stock:320, tiers:[{min:1,price:18},{min:24,price:16.5}], supplier:'يونيليفر مصر' },
+    { id:'P-1008', name:'صابون سائل ٢ لتر', sku:'SP-1008', cat:'منظفات', mfr:'يونيليفر مصر', unit:'زجاجة', emoji:'🧴', price:95, cost:78, stock:28, tiers:[{min:1,price:95},{min:6,price:89}], supplier:'يونيليفر مصر' },
+    { id:'P-1009', name:'مناديل مطبخ ٤ لفات', sku:'TX-1009', cat:'منظفات', mfr:'فاين', unit:'باكو', emoji:'🧻', price:55, cost:44, stock:44, tiers:[{min:1,price:55},{min:12,price:51}], supplier:'يونيليفر مصر' },
+    { id:'P-1010', name:'تونة سيوة ١٤٠ جم', sku:'TN-1010', cat:'معلبات', mfr:'سيوة', unit:'علبة', emoji:'🐟', price:38, cost:30, stock:8, tiers:[{min:1,price:38},{min:24,price:35}], supplier:'يونيليفر مصر' },
+    { id:'P-1011', name:'بسكويت شاي ٦٠٠ جم', sku:'BS-1011', cat:'بسكويت', mfr:'إيديتا', unit:'باكو', emoji:'🍪', price:65, cost:50, stock:130, tiers:[{min:1,price:65},{min:6,price:60}], supplier:'إيديتا' },
+    { id:'P-1012', name:'عسل نحل ٥٠٠ جم', sku:'HN-1012', cat:'بقالة جافة', mfr:'النحلة', unit:'برطمان', emoji:'🍯', price:145, cost:118, stock:36, tiers:[{min:1,price:145},{min:6,price:135}], supplier:'شركة النحلة' },
+    { id:'P-1013', name:'جبنة رومي ٢٥٠ جم', sku:'CH-1013', cat:'ألبان', mfr:'الروابي', unit:'قطعة', emoji:'🧀', price:88, cost:70, stock:22, tiers:[{min:1,price:88},{min:10,price:82}], supplier:'جهينة' },
+    { id:'P-1014', name:'قهوة تركي ٢٠٠ جم', sku:'CF-1014', cat:'مشروبات', mfr:'أبو عوف', unit:'باكو', emoji:'☕', price:72, cost:58, stock:55, tiers:[{min:1,price:72},{min:6,price:67}], supplier:'أبو عوف' },
+    { id:'P-1015', name:'باكو رمضان (مجموعة ٥ أصناف)', sku:'BD-1015', cat:'عروض ومجموعات', mfr:'زيلكس', unit:'باكو', emoji:'🎁', price:520, cost:420, stock:40, tiers:[{min:1,price:520},{min:5,price:495}], supplier:'—', bundle:['P-1001','P-1002','P-1003','P-1007','P-1004'] }
+  ],
+
+  categories: [
+    { name:'بقالة جافة', cnt:5, kids:[{name:'أرز وسكر',cnt:2},{name:'مكرونة',cnt:1},{name:'عسل ومربى',cnt:1}] },
+    { name:'زيوت', cnt:1, kids:[] },
+    { name:'مشروبات', cnt:2, kids:[{name:'شاي وقهوة',cnt:2},{name:'مياه',cnt:0}] },
+    { name:'ألبان', cnt:2, kids:[] },
+    { name:'منظفات', cnt:2, kids:[] },
+    { name:'معلبات', cnt:1, kids:[] },
+    { name:'بسكويت', cnt:1, kids:[] },
+    { name:'عروض ومجموعات', cnt:1, kids:[] }
+  ],
+
+  customers: [
+    { id:'C-201', name:'سوبر ماركت الأمانة', cat:'سوبر ماركت', tier:'جملة', credit:150000, balance:42800, phones:['0100 123 4567','0111 987 6543'], addr:'مدينة نصر — عباس العقاد', marketer:'أحمد سمير', allowCredit:true, fav:['أرز مصري فاخر ١ كجم','سكر ناعم ١ كجم','زيت عافية ١ لتر'] },
+    { id:'C-202', name:'بقالة النور', cat:'بقالة', tier:'نصف جملة', credit:30000, balance:12450, phones:['0122 555 8899'], addr:'المعادي — شارع ٩', marketer:'أحمد سمير', allowCredit:true, fav:['شاي العروسة ١٠٠ فتلة','مكرونة إيطاليانو ٤٠٠ جم'] },
+    { id:'C-203', name:'هايبر الصفوة', cat:'هايبر ماركت', tier:'جملة', credit:300000, balance:0, phones:['0106 400 1122','0106 400 1123'], addr:'مصر الجديدة — الميرغني', marketer:'منى عبد الله', allowCredit:true, fav:['لبن جهينة ١ لتر','مناديل مطبخ ٤ لفات'] },
+    { id:'C-204', name:'ماركت الحرمين', cat:'سوبر ماركت', tier:'تجزئة', credit:0, balance:0, phones:['0155 771 3300'], addr:'شبرا — شارع الترعة', marketer:'—', allowCredit:false, fav:['بسكويت شاي ٦٠٠ جم'] },
+    { id:'C-205', name:'شركة توزيع الدلتا', cat:'موزع', tier:'جملة', credit:500000, balance:186300, phones:['0100 909 4455'], addr:'طنطا — المنطقة الصناعية', marketer:'كريم فؤاد', allowCredit:true, fav:['مياه معدنية ١.٥ لتر × ٦','صابون سائل ٢ لتر'] },
+    { id:'C-206', name:'بقالة أبو خالد', cat:'بقالة', tier:'نصف جملة', credit:15000, balance:7300, phones:['0128 332 7711'], addr:'فيصل — شارع الملك', marketer:'أحمد سمير', allowCredit:true, fav:['تونة سيوة ١٤٠ جم','جبنة رومي ٢٥٠ جم'] },
+    { id:'C-207', name:'سوبر ماركت المدينة', cat:'سوبر ماركت', tier:'جملة', credit:120000, balance:24100, phones:['0114 220 8899'], addr:'٦ أكتوبر — الحصري', marketer:'منى عبد الله', allowCredit:true, fav:['أرز مصري فاخر ١ كجم','زيت عافية ١ لتر'] },
+    { id:'C-208', name:'مينى ماركت الرحمة', cat:'بقالة', tier:'تجزئة', credit:0, balance:0, phones:['0109 118 2233'], addr:'حلوان — شارع منصور', marketer:'—', allowCredit:false, fav:['قهوة تركي ٢٠٠ جم'] }
+  ],
+  customerCats: [
+    { name:'سوبر ماركت', cnt:3, kids:[{name:'سوبر ماركت كبير',cnt:2},{name:'سوبر ماركت صغير',cnt:1}] },
+    { name:'بقالة', cnt:3, kids:[] },
+    { name:'هايبر ماركت', cnt:1, kids:[] },
+    { name:'موزع', cnt:1, kids:[] }
+  ],
+
+  suppliers: [
+    { id:'S-01', name:'شركة النيل للأرز', cat:'بقالة جافة', balance:84000, phones:['0100 111 2233'], items:3, terms:'٣٠ يوم' },
+    { id:'S-02', name:'مصنع الزيوت المتحدة', cat:'زيوت', balance:32000, phones:['0122 445 6677'], items:2, terms:'١٥ يوم' },
+    { id:'S-03', name:'العروسة للشاي', cat:'مشروبات', balance:0, phones:['0111 908 7766'], items:1, terms:'دفع فوري' },
+    { id:'S-04', name:'جهينة', cat:'ألبان', balance:61500, phones:['19660'], items:3, terms:'٧ يوم' },
+    { id:'S-05', name:'يونيليفر مصر', cat:'منظفات ومعلبات', balance:112400, phones:['19000'], items:4, terms:'٤٥ يوم' },
+    { id:'S-06', name:'شركة الدلتا للسكر', cat:'بقالة جافة', balance:12750, phones:['0100 777 9911'], items:1, terms:'٣٠ يوم' }
+  ],
+  supplierCats: [
+    { name:'بقالة جافة', cnt:2, kids:[] },
+    { name:'زيوت', cnt:1, kids:[] },
+    { name:'مشروبات', cnt:1, kids:[] },
+    { name:'ألبان', cnt:1, kids:[] },
+    { name:'منظفات ومعلبات', cnt:1, kids:[] }
+  ],
+
+  invoices: [
+    { id:'INV-1042', cust:'سوبر ماركت الأمانة', date:'2026-12-22 11:42', channel:'المتجر', total:8640, pay:'آجل', status:'تم التسليم', items:9, rep:'—', area:'مدينة نصر', fee:0, waybill:'', approved:'سارة' },
+    { id:'INV-1041', cust:'هايبر الصفوة', date:'2026-12-22 11:05', channel:'واتساب', total:12480, pay:'فيزا', status:'جاهز للتحضير', items:14, rep:'محمد عادل', area:'مصر الجديدة', fee:35, waybill:'', approved:'سارة' },
+    { id:'INV-1040', cust:'بقالة النور', date:'2026-12-22 10:31', channel:'المتجر', total:3120, pay:'كاش', status:'تم التسليم', items:6, rep:'عمرو حسن', area:'المعادي', fee:25, waybill:'', approved:'سارة' },
+    { id:'INV-1039', cust:'طلب أونلاين — نادية م.', date:'2026-12-22 10:02', channel:'فيسبوك', total:1875, pay:'كاش عند الاستلام', status:'مع المندوب', items:5, rep:'عمرو حسن', area:'المعادي', fee:25, waybill:'', approved:'سارة' },
+    { id:'INV-1038', cust:'شركة توزيع الدلتا', date:'2026-12-22 09:48', channel:'المتجر', total:24300, pay:'آجل', status:'بانتظار الموافقة', items:22, rep:'—', area:'طنطا', fee:0, waybill:'', approved:'—' },
+    { id:'INV-1037', cust:'طلب شحن — ماركت الحرمين', date:'2026-12-21 18:20', channel:'تيليجرام', total:5460, pay:'كاش', status:'تم الشحن', items:8, rep:'شركة الشحن', area:'شبرا', fee:0, waybill:'ARX-8821447', approved:'سارة' },
+    { id:'INV-1036', cust:'سوبر ماركت المدينة', date:'2026-12-21 17:05', channel:'المتجر', total:9750, pay:'مقسم', status:'تم التسليم', items:11, rep:'محمد عادل', area:'٦ أكتوبر', fee:40, waybill:'', approved:'سارة' },
+    { id:'INV-1035', cust:'بقالة أبو خالد', date:'2026-12-21 16:12', channel:'تيك توك', total:2210, pay:'كاش', status:'مرتجع جزئي', items:4, rep:'عمرو حسن', area:'فيصل', fee:30, waybill:'', approved:'سارة' }
+  ],
+  invoiceLines: [
+    { name:'أرز مصري فاخر ١ كجم', qty:120, price:30, total:3600 },
+    { name:'سكر ناعم ١ كجم', qty:60, price:26.5, total:1590 },
+    { name:'زيت عافية ١ لتر', qty:36, price:74, total:2664 },
+    { name:'شاي العروسة ١٠٠ فتلة', qty:12, price:58, total:696 }
+  ],
+
+  orders: [
+    { id:'SO-308', cust:'هايبر الصفوة', date:'2026-12-22', total:12480, status:'بانتظار التحويل', marketer:'منى عبد الله' },
+    { id:'SO-307', cust:'طلب أونلاين — هشام ع.', date:'2026-12-22', total:2340, status:'جديد', marketer:'—' },
+    { id:'SO-306', cust:'سوبر ماركت المدينة', date:'2026-12-21', total:6110, status:'تم التحويل', marketer:'منى عبد الله' },
+    { id:'SO-305', cust:'بقالة النور', date:'2026-12-21', total:1980, status:'جديد', marketer:'أحمد سمير' },
+    { id:'SO-304', cust:'شركة توزيع الدلتا', date:'2026-12-20', total:31200, status:'تم التحويل', marketer:'كريم فؤاد' }
+  ],
+
+  prepQueue: [
+    { id:'INV-1041', cust:'هايبر الصفوة', items:14, picker:'—', status:'جاهز للتحضير', note:'تغليف كراتين — ٣ أقسام', time:'11:06' },
+    { id:'INV-1039', cust:'طلب أونلاين — نادية م.', items:5, picker:'سيد', status:'جاري التجهيز', note:'شنطة هدية', time:'10:04' },
+    { id:'INV-1038', cust:'شركة توزيع الدلتا', items:22, picker:'—', status:'بانتظار الموافقة', note:'خصم ٣٪ مطلوب', time:'09:49' }
+  ],
+
+  returns: [
+    { id:'RT-118', inv:'INV-1035', cust:'بقالة أبو خالد', date:'2026-12-21', total:420, type:'مرتجع بيع', reason:'تالف — عبوة مفتوحة', status:'تم الخصم من الرصيد' },
+    { id:'EX-024', inv:'INV-1036', cust:'سوبر ماركت المدينة', date:'2026-12-21', total:640, type:'فاتورة استبدال', reason:'استبدال زيت بزيت آخر', status:'تم' },
+    { id:'RT-117', inv:'INV-1028', cust:'بقالة النور', date:'2026-12-19', total:190, type:'مرتجع بيع', reason:'قرب انتهاء صلاحية', status:'تم' }
+  ],
+
+  purchaseOrders: [
+    { id:'PO-512', sup:'يونيليفر مصر', date:'2026-12-22', total:48000, status:'بانتظار التوريد', items:9 },
+    { id:'PO-511', sup:'جهينة', date:'2026-12-21', total:26400, status:'مستلم جزئيًا', items:5 },
+    { id:'PO-510', sup:'شركة النيل للأرز', date:'2026-12-20', total:78000, status:'تم التوريد', items:3 }
+  ],
+  purchaseInvoices: [
+    { id:'PI-902', sup:'شركة النيل للأرز', date:'2026-12-20', total:78000, disc:2000, bonus:'٥ شكاير أرز', landed:1450, status:'مسددة' },
+    { id:'PI-901', sup:'جهينة', date:'2026-12-18', total:26400, disc:0, bonus:'كرتونة لبن', landed:620, status:'جزئي' },
+    { id:'PI-900', sup:'يونيليفر مصر', date:'2026-12-15', total:112400, disc:3400, bonus:'—', landed:2380, status:'آجل' }
+  ],
+  landedLines: [
+    { name:'أرز مصري فاخر ١ كجم', qty:1200, price:26, total:31200, share:580, unitCost:26.48 },
+    { name:'سكر ناعم ١ كجم', qty:900, price:23, total:20700, share:385, unitCost:23.43 },
+    { name:'مكرونة إيطاليانو ٤٠٠ جم', qty:1000, price:14, total:14000, share:260, unitCost:14.26 },
+    { name:'شاي العروسة ١٠٠ فتلة', qty:200, price:52, total:10400, share:225, unitCost:53.13 }
+  ],
+  purchaseReturns: [
+    { id:'PR-77', sup:'جهينة', date:'2026-12-17', total:3600, reason:'صلاحية قريبة', status:'تم الخصم من المورد' },
+    { id:'PR-76', sup:'يونيليفر مصر', date:'2026-12-12', total:1850, reason:'تالف بالنقل', status:'تم' }
+  ],
+
+  stock: { warehouses:['المخزن الرئيسي','فرع الجيزة','فرع الإسكندرية','فرع المنصورة'] },
+  transfers: [
+    { id:'TR-441', from:'المخزن الرئيسي', to:'فرع الجيزة', items:6, qty:180, date:'2026-12-22', status:'بانتظار الموافقة', by:'سارة' },
+    { id:'TR-440', from:'المخزن الرئيسي', to:'فرع الإسكندرية', items:4, qty:96, date:'2026-12-21', status:'تم الاستلام', by:'سارة' },
+    { id:'TR-439', from:'فرع المنصورة', to:'المخزن الرئيسي', items:2, qty:40, date:'2026-12-20', status:'تم الاستلام', by:'محمود' }
+  ],
+  countSheets: [
+    { id:'CNT-88', wh:'المخزن الرئيسي', type:'جرد كامل', date:'2026-12-20', items:15, diff:'-٤ أصناف', status:'معتمد' },
+    { id:'CNT-87', wh:'فرع الجيزة', type:'جرد جزئي (ألبان)', date:'2026-12-19', items:2, diff:'+٢ صنف', status:'معتمد' }
+  ],
+
+  expenses: [
+    { id:'EXP-330', cat:'تشغيل', sub:'إيجار', desc:'إيجار المخزن — ديسمبر', amount:18000, date:'2026-12-01', link:'—' },
+    { id:'EXP-329', cat:'تسويق', sub:'إعلانات', desc:'حملة فيسبوك — أسبوع', amount:4200, date:'2026-12-18', link:'—' },
+    { id:'EXP-328', cat:'نقل وشحن', sub:'بنزين', desc:'بنزين دراجات المناديب', amount:3100, date:'2026-12-18', link:'INV-1036' },
+    { id:'EXP-327', cat:'تشغيل', sub:'كهرباء', desc:'فاتورة كهرباء نوفمبر', amount:2600, date:'2026-12-10', link:'—' }
+  ],
+  expenseCats: [
+    { name:'تشغيل', cnt:3, kids:[{name:'إيجار',cnt:1},{name:'كهرباء ومياه',cnt:1},{name:'صيانة',cnt:1}] },
+    { name:'تسويق', cnt:1, kids:[{name:'إعلانات',cnt:1}] },
+    { name:'نقل وشحن', cnt:1, kids:[{name:'بنزين',cnt:1}] }
+  ],
+
+  boxes: [
+    { name:'خزنة رئيسية', type:'خزنة', balance:186400, cur:'ج.م', keeper:'مصطفى محمود' },
+    { name:'خزنة فرع الجيزة', type:'خزنة', balance:42300, cur:'ج.م', keeper:'سارة' },
+    { name:'كاشير المخزن', type:'خزينة', balance:8650, cur:'ج.م', keeper:'محمود' },
+    { name:'محفظة فيزا', type:'خزينة', balance:12400, cur:'ج.م', keeper:'محمود' },
+    { name:'عهدة المناديب', type:'خزينة', balance:9700, cur:'ج.م', keeper:'عمرو حسن' }
+  ],
+  boxCats: [
+    { name:'خزائن رئيسية', cnt:2, kids:[] },
+    { name:'خزائن نقاط بيع', cnt:2, kids:[] },
+    { name:'عهد', cnt:1, kids:[] }
+  ],
+
+  vouchers: [
+    { id:'RC-611', type:'قبض', party:'سوبر ماركت الأمانة', amount:5000, box:'خزنة رئيسية', date:'2026-12-22', by:'محمود' },
+    { id:'PY-312', type:'صرف', party:'يونيليفر مصر', amount:22400, box:'خزنة رئيسية', date:'2026-12-21', by:'مصطفى محمود' },
+    { id:'RC-610', type:'قبض', party:'بقالة النور', amount:3120, box:'كاشير المخزن', date:'2026-12-22', by:'محمود' }
+  ],
+
+  employees: [
+    { id:'E-01', name:'سارة إبراهيم', job:'مشرف مبيعات', shift:'٩ ص — ٥ م', in:'08:56', out:'—', status:'حاضر', fp:'بصمة ١', sales:18400, comm:552 },
+    { id:'E-02', name:'محمود رجب', job:'كاشير', shift:'٩ ص — ٥ م', in:'09:04', out:'—', status:'حاضر', fp:'بصمة ٢', sales:12850, comm:257 },
+    { id:'E-03', name:'عمرو حسن', job:'مندوب توصيل', shift:'٩ ص — ٦ م', in:'08:41', out:'—', status:'حاضر', fp:'بصمة ١', sales:0, comm:0 },
+    { id:'E-04', name:'منى عبد الله', job:'مسوقة', shift:'١٠ ص — ٦ م', in:'10:12', out:'—', status:'تأخير', fp:'بصمة ٣', sales:6200, comm:310 },
+    { id:'E-05', name:'كريم فؤاد', job:'مسوق', shift:'٩ ص — ٥ م', in:'—', out:'—', status:'غائب', fp:'—', sales:0, comm:0 },
+    { id:'E-06', name:'هدى سامي', job:'محاسبة', shift:'٩ ص — ٥ م', in:'08:58', out:'—', status:'حاضر', fp:'بصمة ٢', sales:0, comm:0 },
+    { id:'E-07', name:'سيد عبد الحميد', job:'عامل مخزن', shift:'٨ ص — ٤ م', in:'07:55', out:'—', status:'حاضر', fp:'بصمة ١', sales:0, comm:0 },
+    { id:'E-08', name:'أحمد سمير', job:'مسوق', shift:'٩ ص — ٥ م', in:'09:22', out:'—', status:'تأخير', fp:'بصمة ٣', sales:12200, comm:610 }
+  ],
+  hrExtra: { leaves:3, advances:4500, penalties:250, deductions:1200, bonuses:1800, empPurchases: 6400 },
+
+  loyalty: [
+    { cust:'سوبر ماركت الأمانة', points:4820, tier:'ذهبي', last:'2026-12-22', value:241 },
+    { cust:'هايبر الصفوة', points:12150, tier:'بلاتيني', last:'2026-12-22', value:607 },
+    { cust:'بقالة النور', points:1640, tier:'فضي', last:'2026-12-21', value:82 },
+    { cust:'سوبر ماركت المدينة', points:3260, tier:'ذهبي', last:'2026-12-21', value:163 }
+  ],
+
+  offers: [
+    { id:'OF-21', name:'٢ + ١ مجانًا على المكرونة', type:'كمية', scope:'مكرونة إيطاليانو', from:'2026-12-01', to:'2026-12-31', status:'ساري', used:38 },
+    { id:'OF-20', name:'خصم ٥٪ على باكو رمضان', type:'نسبة', scope:'مجموعات', from:'2026-12-15', to:'2027-01-15', status:'ساري', used:12 },
+    { id:'OF-19', name:'هدية شنطة عند ١٠٠٠ ج.م', type:'هدية', scope:'كل الأصناف', from:'2026-12-20', to:'2026-12-25', status:'ساري', used:6 },
+    { id:'OF-18', name:'خصم ١٠٪ على المنظفات', type:'نسبة', scope:'منظفات', from:'2026-11-01', to:'2026-11-30', status:'منتهي', used:104 }
+  ],
+
+  coupons: [
+    { code:'NOUR10', type:'نسبة ١٠٪', used:24, limit:100, from:'2026-12-01', to:'2026-12-31', status:'ساري' },
+    { code:'WELCOME50', type:'خصم ٥٠ ج.م', used:61, limit:200, from:'2026-11-01', to:'2027-01-31', status:'ساري' },
+    { code:'RAMADAN15', type:'نسبة ١٥٪', used:0, limit:500, from:'2027-02-01', to:'2027-03-31', status:'مجدول' },
+    { code:'SHIP0', type:'توصيل مجاني', used:18, limit:50, from:'2026-12-15', to:'2026-12-22', status:'ساري' }
+  ],
+
+  marketers: [
+    { id:'M-01', name:'أحمد سمير', cat:'جملة', target:60000, achieved:48200, pct:80, comm:2410, orders:34, due:2410, perms:'خصم حتى ٥٪' },
+    { id:'M-02', name:'منى عبد الله', cat:'جملة', target:80000, achieved:61400, pct:77, comm:3070, orders:28, due:3070, perms:'خصم حتى ٥٪' },
+    { id:'M-03', name:'كريم فؤاد', cat:'موزعين', target:150000, achieved:96500, pct:64, comm:4825, orders:11, due:4825, perms:'خصم حتى ٧٪' },
+    { id:'M-04', name:'هدى سامي', cat:'تجزئة', target:30000, achieved:18900, pct:63, comm:945, orders:41, due:945, perms:'خصم حتى ٣٪' },
+    { id:'M-05', name:'يوسف نبيل', cat:'تجزئة', target:25000, achieved:7400, pct:30, comm:370, orders:9, due:0, perms:'خصم حتى ٣٪' }
+  ],
+  marketerCats: [ { name:'جملة', cnt:2, kids:[] }, { name:'موزعين', cnt:1, kids:[] }, { name:'تجزئة', cnt:2, kids:[] } ],
+  marketerTargets: [
+    { m:'أحمد سمير', item:'أرز مصري فاخر ١ كجم', target:600, done:520, bonus:'٣٪ إضافي' },
+    { m:'أحمد سمير', item:'زيت عافية ١ لتر', target:200, done:214, bonus:'٢٪ إضافي' },
+    { m:'منى عبد الله', item:'لبن جهينة ١ لتر', target:400, done:268, bonus:'٢٪ إضافي' },
+    { m:'كريم فؤاد', item:'مياه معدنية ١.٥ لتر × ٦', target:1500, done:980, bonus:'١.٥٪ إضافي' }
+  ],
+
+  drivers: [
+    { id:'D-01', name:'عمرو حسن', area:'المعادي — حلوان', orders:9, cash:7350, status:'في الطريق', shift:'مفتوح' },
+    { id:'D-02', name:'محمد عادل', area:'مصر الجديدة — مدينة نصر', orders:7, cash:9840, status:'رجع للمخزن', shift:'مفتوح' },
+    { id:'D-03', name:'إبراهيم سعد', area:'٦ أكتوبر — الشيخ زايد', orders:5, cash:4120, status:'في الطريق', shift:'مفتوح' },
+    { id:'D-04', name:'حسن علي', area:'فيصل — الهرم', orders:4, cash:1980, status:'مغلق', shift:'مغلق' },
+    { id:'D-05', name:'طارق يوسف', area:'شبرا — روض الفرج', orders:6, cash:5210, status:'في الطريق', shift:'مفتوح' }
+  ],
+  driverSettlement: [
+    { rep:'عمرو حسن', assigned:7350, collected:6800, diff:-550, orders:9, status:'فرق عجز' },
+    { rep:'محمد عادل', assigned:9840, collected:9840, diff:0, orders:7, status:'مطابق' },
+    { rep:'إبراهيم سعد', assigned:4120, collected:4200, diff:80, orders:5, status:'فرق زيادة' }
+  ],
+
+  shippers: [
+    { id:'SH-01', name:'أرامكس', waybills:42, delivered:38, returned:4, cod:28600, due:28600, status:'تسوية معلقة' },
+    { id:'SH-02', name:'بوسطة', waybills:31, delivered:29, returned:2, cod:19400, due:0, status:'تمت التسوية' },
+    { id:'SH-03', name:'J&T Express', waybills:18, delivered:15, returned:3, cod:11250, due:11250, status:'تسوية معلقة' },
+    { id:'SH-04', name:'مصر للبريد', waybills:7, delivered:6, returned:1, cod:3400, due:0, status:'تمت التسوية' }
+  ],
+
+  geo: [
+    { gov:'القاهرة', areas:[ {name:'مدينة نصر', type:'توصيل', fee:25}, {name:'المعادي', type:'توصيل', fee:25}, {name:'مصر الجديدة', type:'توصيل', fee:30}, {name:'شبرا', type:'توصيل', fee:30}, {name:'حلوان', type:'توصيل', fee:35} ] },
+    { gov:'الجيزة', areas:[ {name:'٦ أكتوبر', type:'توصيل', fee:40}, {name:'الشيخ زايد', type:'توصيل', fee:40}, {name:'الهرم', type:'توصيل', fee:30}, {name:'فيصل', type:'توصيل', fee:30} ] },
+    { gov:'الإسكندرية', areas:[ {name:'سموحة', type:'شحن', fee:60}, {name:'العجمي', type:'شحن', fee:70} ] },
+    { gov:'الدقهلية', areas:[ {name:'المنصورة', type:'شحن', fee:65}, {name:'طلخا', type:'شحن', fee:70} ] },
+    { gov:'الشرقية', areas:[ {name:'الزقازيق', type:'شحن', fee:70} ] },
+    { gov:'كفر الشيخ', areas:[ {name:'كفر الشيخ', type:'شحن', fee:75}, {name:'دسوق', type:'شحن', fee:80} ] }
+  ],
+
+  complaints: [
+    { id:'TK-208', cust:'طلب أونلاين — نادية م.', subject:'تأخير التوصيل ساعة', owner:'خدمة العملاء', status:'مفتوح', opened:'2026-12-22 11:20', last:'رد واتساب' },
+    { id:'TK-207', cust:'بقالة أبو خالد', subject:'صنف وصل تالف', owner:'سارة', status:'قيد المعالجة', opened:'2026-12-21 15:10', last:'متابعة هاتفية' },
+    { id:'TK-206', cust:'هايبر الصفوة', subject:'فاتورة غير مطابقة', owner:'هدى', status:'مغلق', opened:'2026-12-19 10:05', last:'تم التسوية' }
+  ],
+  followups: [
+    { order:'INV-1040', cust:'بقالة النور', rule:'بعد التسليم بـ ٢٤ ساعة', due:'2026-12-23 10:31', status:'مجدول' },
+    { order:'INV-1036', cust:'سوبر ماركت المدينة', rule:'بعد التسليم بـ ٤٨ ساعة', due:'2026-12-23 17:05', status:'مجدول' },
+    { order:'INV-1028', cust:'بقالة النور', rule:'تقييم رضا', due:'2026-12-21 12:00', status:'تم' }
+  ],
+
+  users: [
+    { name:'مصطفى محمود', role:'مدير النظام', branch:'كل الفروع', status:'نشط', last:'الآن' },
+    { name:'سارة إبراهيم', role:'مشرف مبيعات', branch:'المخزن الرئيسي', status:'نشط', last:'قبل ٤ د' },
+    { name:'محمود رجب', role:'كاشير', branch:'المخزن الرئيسي', status:'نشط', last:'الآن' },
+    { name:'هدى سامي', role:'محاسب', branch:'كل الفروع', status:'نشط', last:'قبل ١٨ د' },
+    { name:'عمرو حسن', role:'مندوب', branch:'المخزن الرئيسي', status:'نشط', last:'قبل ٢ د' },
+    { name:'أحمد سمير', role:'مسوق', branch:'المخزن الرئيسي', status:'نشط', last:'قبل ٢٥ د' }
+  ],
+  roles: [
+    { name:'مدير النظام', users:1, perms:'كل الصلاحيات' },
+    { name:'مشرف مبيعات', users:2, perms:'فواتير، اعتماد خصم، مخزون' },
+    { name:'كاشير', users:3, perms:'نقطة بيع، وردية' },
+    { name:'محاسب', users:2, perms:'خزائن، سندات، تقارير مالية' },
+    { name:'مندوب', users:5, perms:'طلبات التسليم، تحصيل' }
+  ],
+  orgTree: [
+    { name:'الإدارة العليا', cnt:1, kids:[{name:'إدارة المبيعات',cnt:4,kids:[{name:'التجزئة',cnt:2},{name:'الجملة',cnt:2}]},{name:'المخازن',cnt:3},{name:'المالية',cnt:2},{name:'التسويق',cnt:3}] }
+  ],
+
+  reports: [
+    { name:'تقرير المبيعات اليومي', grp:'المبيعات', desc:'مبيعات لكل صنف وكل قناة وكل مندوب', fmt:'Excel / PDF' },
+    { name:'أعمار الديون', grp:'العملاء', desc:'أرصدة العملاء وأعمار الدين ٣٠/٦٠/٩٠', fmt:'Excel / PDF' },
+    { name:'حركة المخزون', grp:'المخزون', desc:'وارد/صادر/رصيد لكل صنف وفرع', fmt:'Excel / PDF' },
+    { name:'تقرير الأصناف الراكدة', grp:'المخزون', desc:'أصناف بدون حركة ٣٠/٦٠/٩٠ يوم', fmt:'Excel' },
+    { name:'تقرير هامش الربح', grp:'المالية', desc:'ربح لكل صنف/فاتورة/عميل', fmt:'Excel / PDF' },
+    { name:'تسوية المناديب اليومية', grp:'التوصيل', desc:'محصل/مسلم/عجز لكل مندوب', fmt:'PDF' },
+    { name:'تسوية شركات الشحن', grp:'الشحن', desc:'بوليصة/تسليم/مرتجع/تحصيل', fmt:'Excel' },
+    { name:'عمولات المسوقين', grp:'المسوقين', desc:'مبيعات/هدف/عمولة/مستحق', fmt:'Excel' },
+    { name:'حضور وانصراف الموظفين', grp:'الموارد البشرية', desc:'بصمة، تأخير، غياب، أذونات', fmt:'PDF' },
+    { name:'تقرير المصروفات', grp:'المالية', desc:'مصروف لكل بند ومقارنة بالفترة السابقة', fmt:'Excel' },
+    { name:'تقرير العروض والكوبونات', grp:'التسويق', desc:'استخدام كل عرض/كوبون وأثره على المبيعات', fmt:'Excel' },
+    { name:'تقرير خدمة العملاء', grp:'العملاء', desc:'شكاوى، زمن الاستجابة، متابعات بعد الطلب', fmt:'PDF' }
+  ],
+
+  storeOrders: [
+    { id:'WEB-881', cust:'نادية محمود', total:1875, pay:'كاش عند الاستلام', status:'تم الاستلام في النظام', channel:'المتجر الإلكتروني', time:'10:02' },
+    { id:'WEB-880', cust:'هشام عاطف', total:2340, pay:'فيزا', status:'طلب بيع', channel:'المتجر الإلكتروني', time:'09:41' },
+    { id:'WEB-879', cust:'سلمى فتحي', total:960, pay:'محفظة إلكترونية', status:'تم التسليم', channel:'المتجر الإلكتروني', time:'أمس' }
+  ],
+
+  notifications: [
+    { t:'٣ أصناف نافدة من المخزن الرئيسي', s:'مياه معدنية، تونة سيوة، شاي العروسة', k:'r' },
+    { t:'فاتورة INV-1038 بانتظار اعتماد خصم ٣٪', s:'شركة توزيع الدلتا — 24,300 ج.م', k:'y' },
+    { t:'فرق عجز ٥٥٠ ج.م في تسوية عمرو حسن', s:'عهدة المناديب', k:'y' },
+    { t:'تسوية أرامكس مستحقة اليوم', s:'28,600 ج.م — ٤٢ بوليصة', k:'b' }
+  ]
+};
 
 </script>
 <script>
@@ -4629,6 +4936,118 @@ render = function(){
   }, true);
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') document.body.classList.remove('nav-open'); });
 })();
+
+</script>
+<script>
+/* ================= Zilks trial engine (part P) ================= */
+/* demo data on demand: the system starts empty; one click loads a full, consistent demo */
+
+function zDemoAvailable(){
+  return (typeof SEED !== 'undefined') && SEED && (SEED.products || []).length > 0;
+}
+
+function zSystemEmpty(){
+  return !(DB.products || []).length && !(DB.invoices || []).length && !(DB.customers || []).length;
+}
+
+function loadDemoData(confirmFirst){
+  if(!zDemoAvailable()){ toast('مفيش بيانات تجريبية في النسخة دي'); return; }
+  if(confirmFirst !== false){
+    openModal('تحميل بيانات تجريبية للعرض',
+      `<div class="card-b">
+        <div class="note">هيتم تحميل بيانات جاهزة للعرض: شركة، فروع، أصناف، عملاء، موردون، فواتير، خزائن ومصروفات — عشان تشوف النظام شغال ببيانات كاملة.</div>
+        <div class="note" style="margin-top:8px">أي بيانات إنت كتبتها هتتستبدل. حساب المستخدم بتاعك هيفضل زي ما هو.</div>
+      </div>`,
+      `<button class="btn" onclick="closeModal()">إلغاء</button>
+       <button class="btn pri" onclick="loadDemoData(false)">حمّل البيانات</button>`, true);
+    return;
+  }
+  const keepUsers = zClone(DB.users || []);
+  const keepSeen = true;
+  const base = emptyDB();
+  const seed = zClone(SEED);
+  for(const k in seed){ if(seed[k] !== undefined) base[k] = seed[k]; }
+  // warehouse balances per product
+  const whs = (base.stock && base.stock.warehouses) || ['المخزن الرئيسي'];
+  (base.products || []).forEach(function(p, i){
+    if(!p.wh || typeof p.wh !== 'object'){
+      p.wh = {};
+      const total = num(p.stock);
+      whs.forEach(function(w, j){
+        if(j === 0) p.wh[w] = total;
+        else if(j === 1) p.wh[w] = Math.round(total * 0.25);
+        else p.wh[w] = 0;
+      });
+    }
+    if(!p.sku) p.sku = String(p.id || '').replace(/^P-/, 'SKU-');
+    if(!p.unit) p.unit = 'علبة';
+    if(!p.emoji) p.emoji = '📦';
+    if(p.cost === undefined) p.cost = Math.round(num(p.price) * 0.7);
+  });
+  // keep the real user accounts, and the demo never overwrites the login
+  base.users = keepUsers;
+  base.__dated = false;
+  base.__v = 0;
+  DB = base;
+  try { normalizeSeed(); } catch(e){}
+  try { refreshKpis(); } catch(e){}
+  S.cart = []; S.coupon = '';
+  saveDB(); saveUI();
+  closeModal(); go('dash'); render();
+  toast('تم تحميل بيانات تجريبية للعرض ✓');
+}
+
+/* ---- dashboard: a clear line when the system is empty ---- */
+(function(){
+  const prevDash = SC.dash;
+  SC.dash = function(){
+    const html = prevDash();
+    if(!zSystemEmpty()) return html;
+    const banner = `<section class="card" style="border-color:#CFE7DA;background:#E9F5EE;margin-bottom:12px">
+      <div class="card-b" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:210px">
+          <b style="font-size:13.5px">النظام فاضي — مفيش أي بيانات لسه.</b>
+          <div class="note" style="margin-top:4px">تقدر تبدأ تضيف أصنافك وعملاءك بنفسك، أو تحمّل بيانات تجريبية للعرض بضغطة عشان تشوف النظام شغال ببيانات كاملة.</div>
+        </div>
+        <button class="btn pri" onclick="loadDemoData()">حمّل بيانات تجريبية للعرض</button>
+      </div>
+    </section>`;
+    return banner + html;
+  };
+})();
+
+/* ---- settings: the same button, plus a real reset ---- */
+(function(){
+  const prevSettings = SC.settings;
+  SC.settings = function(){
+    let html = prevSettings();
+    if(zDemoAvailable()){
+      html += card('بيانات تجريبية للعرض', `<div class="card-b">
+        <div class="note">بيانات جاهزة (شركة، فروع، أصناف، عملاء، فواتير) تشوف بيها النظام شغال بسرعة. حساب المستخدم بتاعك مش هيتغير.</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn pri" onclick="loadDemoData()">حمّل بيانات تجريبية للعرض</button>
+          <button class="btn" onclick="clearAllData()">امسح كل البيانات وابدأ فاضي</button>
+        </div>
+      </div>`);
+    }
+    return html;
+  };
+})();
+
+function clearAllData(){
+  openModal('مسح كل البيانات',
+    `<div class="card-b"><div class="note">هيتم مسح كل الأصناف والعملاء والفواتير والخزائن والرجوع لنظام فاضي. حساب المستخدم بتاعك هيفضل موجود.</div></div>`,
+    `<button class="btn" onclick="closeModal()">إلغاء</button>
+     <button class="btn danger" onclick="doClearAllData()">امسح البيانات</button>`, true);
+}
+function doClearAllData(){
+  const keepUsers = zClone(DB.users || []);
+  DB = emptyDB();
+  DB.users = keepUsers;
+  S.cart = []; S.coupon = '';
+  saveDB(); saveUI(); closeModal(); go('dash'); render();
+  toast('تم مسح البيانات — النظام رجع فاضي');
+}
 
 </script>
 </body>
