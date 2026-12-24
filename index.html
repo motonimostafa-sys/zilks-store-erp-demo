@@ -5003,13 +5003,16 @@ function loadDemoData(confirmFirst){
   SC.dash = function(){
     const html = prevDash();
     if(!zSystemEmpty()) return html;
+    const canDemo = zDemoAvailable();
     const banner = `<section class="card" style="border-color:#CFE7DA;background:#E9F5EE;margin-bottom:12px">
       <div class="card-b" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <div style="flex:1;min-width:210px">
           <b style="font-size:13.5px">النظام فاضي — مفيش أي بيانات لسه.</b>
-          <div class="note" style="margin-top:4px">تقدر تبدأ تضيف أصنافك وعملاءك بنفسك، أو تحمّل بيانات تجريبية للعرض بضغطة عشان تشوف النظام شغال ببيانات كاملة.</div>
+          <div class="note" style="margin-top:4px">${canDemo
+            ? 'تقدر تبدأ تضيف أصنافك وعملاءك بنفسك، أو تحمّل بيانات تجريبية للعرض بضغطة عشان تشوف النظام شغال ببيانات كاملة.'
+            : 'ابدأ بإضافة بيانات شركتك وأصنافك وعملائك من الشاشات اللي على الشمال — كل اللي بتكتبه بيتحفظ.'}</div>
         </div>
-        <button class="btn pri" onclick="loadDemoData()">حمّل بيانات تجريبية للعرض</button>
+        ${canDemo ? '<button class="btn pri" onclick="loadDemoData()">حمّل بيانات تجريبية للعرض</button>' : ''}
       </div>
     </section>`;
     return banner + html;
